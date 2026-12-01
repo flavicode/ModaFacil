@@ -1,8 +1,8 @@
 package com.utp.ModaFacil.dao;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -14,6 +14,7 @@ import com.utp.ModaFacil.model.Producto;
 import com.utp.ModaFacil.model.ProductoAdmin;
 import com.utp.ModaFacil.model.ProductoDetalleAdmin;
 import com.utp.ModaFacil.model.ProductoEditarAdmin;
+import com.utp.ModaFacil.model.ProductoRegistrarAdmin;
 
 /** Acceso a las tablas categorias y productos. */
 @Repository
@@ -273,5 +274,46 @@ public class ProductoDAO {
             genero
         );
         return total != null && total > 0;
+    }
+
+    // REGISTRAR NUEVO PRODUCTO 9
+    public boolean registrarProductoAdmin(
+            ProductoRegistrarAdmin producto,
+            String imagen) {
+
+        String sql = """
+            INSERT INTO productos (
+                id_categoria,
+                nombre,
+                imagen,
+                genero,
+                descripcion,
+                material,
+                tipo_tela,
+                ajuste,
+                manga,
+                cuello,
+                ocasion,
+                activo
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE)
+            """;
+
+        int filasAfectadas = jdbc.update(
+            sql,
+            producto.idCategoria(),
+            producto.nombre().trim(),
+            imagen,
+            producto.genero(),
+            producto.descripcion(),
+            producto.material(),
+            producto.tipoTela(),
+            producto.ajuste(),
+            producto.manga(),
+            producto.cuello(),
+            producto.ocasion()
+        );
+
+        return filasAfectadas == 1;
     }
 }

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout-admin :: headAdmin('Proveedores')}"></head>
+<body class="bg-light d-flex flex-column min-vh-100">
+
+<!-- Header Administrativo -->
+<header th:replace="~{layout-admin :: headerAdmin}"></header>
+
+<div class="container-fluid flex-grow-1">
+    <div class="row min-vh-100">
+        <!-- Sidebar Administrativo -->
+        <aside th:replace="~{layout-admin :: sidebarAdmin}"></aside>
+
+        <!-- Contenido principal -->
+        <main class="col-lg p-4">
+            <!-- Breadcrumb -->
+            <nav aria-label="breadcrumb" class="mb-2">
+                <ol class="breadcrumb small mb-0">
+                    <li class="breadcrumb-item">
+                        <a th:href="@{/admin/dashboard}" class="text-decoration-none text-dark">
+                            <i class="bi bi-house-door"></i>
+                        </a>
+                    </li>
+                    <li class="breadcrumb-item active fw-semibold text-dark" aria-current="page">Proveedores</li>
+                </ol>
+            </nav>
+
+            <!-- Encabezado y botón Registrar -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                <div>
+                    <h1 class="h3 fw-bold mb-1">Proveedores</h1>
+                    <p class="text-muted small mb-0">Gestiona los proveedores y consulta sus productos asociados.</p>
+                </div>
+                <button type="button" class="btn btn-registrar-proveedor" data-bs-toggle="modal" data-bs-target="#modalRegistrarProveedor">
+                    <i class="bi bi-plus-lg me-1"></i> Registrar proveedor
+                </button>
+            </div>
+
+            <!-- Alertas Flash -->
+            <div th:if="${mensajeExito}" class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
+                <span th:text="${mensajeExito}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+            <div th:if="${mensajeError}" class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
+                <span th:text="${mensajeError}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+
+            <!-- Barra de búsqueda y filtro de estado -->
+            <form th:action="@{/admin/proveedores}" method="get" class="row g-3 mb-4">
+                <div class="col-12 col-md-9">
+                    <div class="input-group proveedor-filter-box px-2 align-items-center">
+                        <span class="input-group-text bg-transparent border-0 text-muted">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text"
+                               name="busqueda"
+                               class="form-control border-0 shadow-none bg-transparent"
+                               placeholder="Buscar proveedor (nombre, RUC o contacto)..."
+                               th:value="${busqueda}">
+                    </div>
+                </div>
+                <div class="col-12 col-md-3">
+                    <select name="estado"
+                            class="form-select proveedor-filter-box shadow-none"
+                            onchange="this.form.submit()">
+                        <option value="todos" th:selected="${(estado ?: 'todos') == 'todos'}">Estado: Todos</option>
+                        <option value="activo" th:selected="${estado == 'activo'}">Estado: Activo</option>
+                        <option value="inactivo" th:selected="${estado == 'inactivo'}">Estado: Inactivo</option>
+                    </select>
+                </div>
+            </form>
+
+            <!-- Tarjeta con Tabla de Proveedores -->
+            <div class="proveedores-card">
+                <div class="table-responsive">
+                    <table class="table table-proveedores align-middle" id="tablaProveedores">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Proveedor</th>
+                                <th>RUC</th>
+                                <th>Contacto</th>
+                                <th>Teléfono</th>
+                                <th class="text-center">Productos asociados</th>
+                                <th>Estado</th>
+                                <th class="text-end">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${#lists.isEmpty(proveedores)}">
+                                <td colspan="8" class="text-center text-muted py-4">
+                                    No se encontraron proveedores registrados.
+                                </td>
+                            </tr>
+
+                            <tr th:each="prov, iterStat : ${proveedores}" class="fila-proveedor">
+                                <td th:text="${iterStat.count}">1</td>
+                                <td class="fw-semibold" th:text="${prov.nombre}">Metro</td>
+                                <td th:text="${prov.ruc != null ? prov.ruc : '-'}">20100070970</td>
+                                <td th:text="${prov.contacto != null ? prov.contacto : '-'}">María Quispe</td>
+                                <td th:text="${prov.telefono != null ? prov.telefono : '-'}">987 654 321</td>
+                                <td class="text-center">
+                                    <span class="badge-productos-asociados" th:text="${prov.productosAsociados}">3</span>
+                                </td>
+
+                                <!-- Columna Estado: Badge + Switch -->
+                                <td>
+                                    <div class="estado-prov-control">
+                                        <span class="badge-estado-prov"
+                                              th:classappend="${prov.activo} ? 'badge-prov-activo' : 'badge-prov-inactivo'"
+                                              th:text="${prov.activo} ? 'Activo' : 'Inactivo'">
+                                            Activo
+                                        </span>
+
+                                        <label class="switch-estado-prov"
+                                               th:title="${prov.activo} ? 'Desactivar proveedor' : 'Activar proveedor'">
+                                            <input type="checkbox"
+                                                   class="toggle-estado-prov"
+                                                   th:attr="data-id=${prov.idProveedor}"
+                                                   th:checked="${prov.activo}">
+                                            <span class="slider-estado-prov"></span>
+                                        </label>
+                                    </div>
+                                </td>
+
+                                <!-- Columna Acciones -->
+                                <td class="text-end">
+                                    <div class="d-inline-flex gap-2">
+                                        <button type="button"
+                                                class="btn-accion-prov btn-ver-prov"
+                                                title="Ver detalle"
+                                                th:attr="data-id=${prov.idProveedor}">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button type="button"
+                                                class="btn-accion-prov btn-editar-prov"
+                                                title="Editar proveedor"
+                                                th:attr="data-id=${prov.idProveedor}">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button type="button"
+                                                class="btn-accion-prov btn-eliminar-prov"
+                                                title="Eliminar proveedor"
+                                                th:attr="data-id=${prov.idProveedor}, data-nombre=${prov.nombre}">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Contador inferior -->
+            <div class="mt-3">
+                <small class="text-muted">
+                    Mostrando <span th:text="${totalProveedores ?: 0}">0</span> de <span th:text="${totalProveedores ?: 0}">0</span> proveedores
+                </small>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- =========================================
+     MODAL: REGISTRAR PROVEEDOR
+     ========================================= -->
+<div class="modal fade" id="modalRegistrarProveedor" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-prov-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">Registrar proveedor</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form th:action="@{/admin/proveedores/registrar}" method="post">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Nombre del proveedor *</label>
+                        <input type="text" name="nombre" class="form-control proveedor-input" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">RUC (11 dígitos)</label>
+                        <input type="text" name="ruc" maxlength="11" pattern="\d{11}" class="form-control proveedor-input">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Persona de contacto</label>
+                        <input type="text" name="contacto" class="form-control proveedor-input">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Teléfono</label>
+                        <input type="text" name="telefono" class="form-control proveedor-input">
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="activo" id="regActivo" checked>
+                        <label class="form-check-label small fw-semibold" for="regActivo">Proveedor activo</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-cancelar-prov" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-registrar-proveedor">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================
+     MODAL: VER DETALLE PROVEEDOR
+     ========================================= -->
+<div class="modal fade" id="modalDetalleProveedor" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-prov-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">Detalle del proveedor</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2"><strong>Proveedor:</strong> <span id="detNombre"></span></p>
+                <p class="mb-2"><strong>RUC:</strong> <span id="detRuc"></span></p>
+                <p class="mb-2"><strong>Contacto:</strong> <span id="detContacto"></span></p>
+                <p class="mb-2"><strong>Teléfono:</strong> <span id="detTelefono"></span></p>
+                <p class="mb-2"><strong>Productos asociados:</strong> <span id="detProductos"></span></p>
+                <p class="mb-0"><strong>Estado:</strong> <span id="detEstado"></span></p>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-cancelar-prov" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================
+     MODAL: EDITAR PROVEEDOR
+     ========================================= -->
+<div class="modal fade" id="modalEditarProveedor" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-prov-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">Editar proveedor</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form id="formEditarProveedor">
+                <input type="hidden" id="editIdProveedor">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Nombre del proveedor *</label>
+                        <input type="text" name="nombre" id="editNombre" class="form-control proveedor-input" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">RUC (11 dígitos)</label>
+                        <input type="text" name="ruc" id="editRuc" maxlength="11" pattern="\d{11}" class="form-control proveedor-input">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Persona de contacto</label>
+                        <input type="text" name="contacto" id="editContacto" class="form-control proveedor-input">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Teléfono</label>
+                        <input type="text" name="telefono" id="editTelefono" class="form-control proveedor-input">
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="activo" id="editActivo">
+                        <label class="form-check-label small fw-semibold" for="editActivo">Proveedor activo</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-cancelar-prov" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-registrar-proveedor">Actualizar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts comunes del panel + JS de proveedores -->
+<div th:replace="~{layout-admin :: scriptsAdmin}"></div>
+<script th:src="@{/js/admin-proveedores.js}"></script>
+
+</body>
+</html>

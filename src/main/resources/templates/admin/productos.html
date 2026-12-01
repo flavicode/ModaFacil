@@ -11,12 +11,17 @@
             <aside th:replace="~{layout-admin :: sidebarAdmin}"></aside>
 
             <main class="admin-main p-4 p-lg-5">
-                <!-- Breadcrumb y Título -->
-                <nav aria-label="breadcrumb" class="small text-muted mb-1">
-                    <i class="bi bi-house"></i> / Dashboard
-                </nav>
-                <h2 class="fw-bold text-primary mb-1">Productos</h2>
-                <p class="text-muted mb-4">Gestiona el catálogo de productos de ModaFacil</p>
+                <!-- BREADCRUMB -->
+                <nav aria-label="breadcrumb" class="small text-muted mb-1"><i class="bi bi-house"></i> / Productos</nav>
+                <!-- CABECERA DE PRODUCTOS -->
+                <div class="productos-cabecera">
+                    <div class="productos-cabecera-info">
+                        <h2 class="fw-bold text-primary mb-1">Productos</h2>
+                        <p class="text-muted mb-0">Gestiona el catálogo de productos de ModaFacil</p>
+                    </div>
+                    <button type="button" class="btn btn-registrar-producto" id="btnRegistrarProducto" data-bs-toggle="modal" data-bs-target="#modalRegistrarProducto"><i class="bi bi-plus-circle"></i> Registrar producto</button>
+                </div>
+
 
                 <!-- FILTROS DE PRODUCTOS -->
                 <form id="formFiltros" class="filtros-productos" th:action="@{/admin/productos}" method="get">
@@ -542,6 +547,131 @@
                 </div>
             </div>
         </div>
+        <!-- MODAL REGISTRAR PRODUCTO -->
+        <div class="modal fade" id="modalRegistrarProducto" tabindex="-1" aria-labelledby="tituloModalRegistrar" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                <div class="modal-content editar-modal">
+                    <!-- CABECERA -->
+                    <div class="modal-header editar-header">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="editar-icono-header"><i class="bi bi-box-seam"></i></div>
+                            <div>
+                                <h5 class="modal-title fw-bold" id="tituloModalRegistrar">Registrar producto</h5>
+                                <p class="mb-0 small text-muted">Completa la información del nuevo producto.</p>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <!-- CUERPO -->
+                    <div class="modal-body p-4">
+                        <form id="formRegistrarProducto" th:action="@{/admin/productos/registrar}" method="post" enctype="multipart/form-data">
+                            <!-- RESULTADO DEL REGISTRO -->
+                            <div id="registrarResultado" class="alert d-none" role="alert"></div>
+                            <!-- INFORMACIÓN PRINCIPAL -->
+                            <div class="row g-4 mb-4">
+                                <!-- IMAGEN -->
+                                <div class="col-12 col-md-4">
+                                    <div class="editar-imagen-contenedor">
+                                        <div id="registrarImagenPlaceholder" class="registrar-imagen-placeholder"><i class="bi bi-image"></i><span>Sin imagen seleccionada</span></div>
+                                        <img id="registrarImagen" class="editar-imagen d-none" alt="Vista previa del producto">
+                                        <input type="file" id="registrarArchivoImagen" name="imagen" accept="image/jpeg,image/png,image/webp" class="visually-hidden">
+                                        <button type="button" id="btnSeleccionarImagen" class="btn btn-cambiar-imagen w-100 mt-3"><i class="bi bi-upload me-2"></i>Seleccionar imagen</button>
+                                        <p class="small text-muted text-center mt-2 mb-0">JPG, PNG o WEBP. Máximo 5 MB.</p>
+                                    </div>
+                                </div>
+                                <!-- INFORMACIÓN DEL PRODUCTO -->
+                                <div class="col-12 col-md-8">
+                                    <section class="editar-seccion h-100">
+                                        <h5 class="editar-titulo-seccion"><i class="bi bi-box-seam"></i> Información del producto</h5>
+                                        <!-- NOMBRE -->
+                                        <div class="mb-3">
+                                            <label for="registrarNombre" class="form-label fw-semibold">Nombre del producto <span class="text-danger">*</span></label>
+                                            <input type="text" id="registrarNombre" name="nombre" class="form-control" maxlength="120" placeholder="Ingrese el nombre" required>
+                                        </div>
+                                        <!-- GÉNERO -->
+                                        <div class="mb-3">
+                                            <label for="registrarGenero" class="form-label fw-semibold">Género <span class="text-danger">*</span></label>
+                                            <select id="registrarGenero" name="genero" class="form-select" required>
+                                                <option value="">Seleccione un género</option>
+                                                <option value="Hombre">Hombre</option>
+                                                <option value="Mujer">Mujer</option>
+                                            </select>
+                                        </div>
+                                        <!-- CATEGORÍA -->
+                                        <div class="mb-3">
+                                            <label for="registrarCategoria" class="form-label fw-semibold">Categoría <span class="text-danger">*</span></label>
+                                            <select id="registrarCategoria" name="idCategoria" class="form-select" required disabled>
+                                                <option value="">Seleccione primero un género</option>
+                                            </select>
+                                        </div>
+                                    </section>
+                                </div>
+                            </div>
+                            <!-- DESCRIPCIÓN Y ESPECIFICACIONES -->
+                            <div class="row g-3">
+                                <!-- DESCRIPCIÓN -->
+                                <div class="col-12 col-lg-6">
+                                    <section class="editar-seccion h-100">
+                                        <h5 class="editar-titulo-seccion"><i class="bi bi-file-earmark-text"></i> Descripción</h5>
+                                        <textarea id="registrarDescripcion" name="descripcion" class="form-control" rows="8" maxlength="255" aria-label="Descripción del producto" placeholder="Ingrese la descripción del producto"></textarea>
+                                    </section>
+                                </div>
+                                <!-- ESPECIFICACIONES -->
+                                <div class="col-12 col-lg-6">
+                                    <section class="editar-seccion h-100">
+                                        <h5 class="editar-titulo-seccion"><i class="bi bi-gear"></i> Especificaciones</h5>
+                                        <!-- MATERIAL -->
+                                        <div class="editar-especificacion">
+                                            <label for="registrarMaterial"><i class="bi bi-flower1"></i> Material <span class="text-danger">*</span></label>
+                                            <input type="text" id="registrarMaterial" name="material" class="form-control" maxlength="60" required>
+                                        </div>
+                                        <!-- TIPO DE TELA -->
+                                        <div class="editar-especificacion">
+                                            <label for="registrarTipoTela"><i class="bi bi-grid"></i> Tipo de tela <span class="text-danger">*</span></label>
+                                            <input type="text" id="registrarTipoTela" name="tipoTela" class="form-control" maxlength="60" required>
+                                        </div>
+                                        <!-- AJUSTE -->
+                                        <div class="editar-especificacion">
+                                            <label for="registrarAjuste"><i class="bi bi-arrows-expand"></i> Ajuste <span class="text-danger">*</span></label>
+                                            <input type="text" id="registrarAjuste" name="ajuste" class="form-control" maxlength="40" required>
+                                        </div>
+                                        <!-- MANGA -->
+                                        <div class="editar-especificacion">
+                                            <label for="registrarManga"><i class="bi bi-diamond"></i> Manga <span class="text-danger">*</span></label>
+                                            <input type="text" id="registrarManga" name="manga" class="form-control" maxlength="40" required>
+                                        </div>
+                                        <!-- CUELLO -->
+                                        <div class="editar-especificacion">
+                                            <label for="registrarCuello"><i class="bi bi-circle"></i> Cuello <span class="text-danger">*</span></label>
+                                            <input type="text" id="registrarCuello" name="cuello" class="form-control" maxlength="60" required>
+                                        </div>
+                                        <!-- OCASIÓN -->
+                                        <div class="editar-especificacion">
+                                            <label for="registrarOcasion"><i class="bi bi-calendar-event"></i> Ocasión <span class="text-danger">*</span></label>
+                                            <input type="text" id="registrarOcasion" name="ocasion" class="form-control" maxlength="60" required>
+                                        </div>
+                                    </section>
+                                </div>
+                            </div>
+                            <!-- INFORMACIÓN ADICIONAL -->
+                            <div class="registrar-aviso mt-4">
+                                <i class="bi bi-info-circle"></i>
+                                <span>El producto se registrará como activo. Los proveedores y el inventario se configurarán posteriormente.</span>
+                            </div>
+                        </form>
+                    </div>
+                    <!-- PIE DEL MODAL -->
+                    <div class="modal-footer editar-footer">
+                        <button type="button" class="btn btn-cancelar-edicion" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" form="formRegistrarProducto" id="btnConfirmarRegistro" class="btn btn-registrar-producto"><i class="bi bi-check-circle me-2"></i> Registrar producto</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+
+
         
         <div th:replace="~{layout-admin :: scriptsAdmin}"></div>
         <script th:inline="javascript">const categoriasAdminPorGenero = /*[[${categoriasPorGenero}]]*/ {};</script>

@@ -1,0 +1,253 @@
+/* =========================================
+   ESTILOS DE PROVEEDORES (PANEL ADMIN)
+   ========================================= */
+
+.btn-registrar-proveedor,
+.btn-mostrar-mas-prov {
+    background-color: var(--color-success);
+    color: var(--color-white);
+    border: none;
+    border-radius: 10px;
+    padding: 9px 18px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    box-shadow: 0 3px 10px rgba(195, 99, 99, 0.25);
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.btn-registrar-proveedor:hover,
+.btn-registrar-proveedor:focus,
+.btn-mostrar-mas-prov:hover,
+.btn-mostrar-mas-prov:focus {
+    background-color: var(--color-success-dark);
+    color: var(--color-white);
+}
+
+.btn-mostrar-mas-prov {
+    padding: 10px 24px;
+}
+
+.btn-cancelar-prov {
+    background-color: var(--color-white);
+    border: 1px solid #e2d4d4;
+    color: var(--color-primary);
+    border-radius: 10px;
+    padding: 9px 18px;
+    font-weight: 500;
+    font-size: 0.9rem;
+}
+
+.btn-cancelar-prov:hover {
+    background-color: var(--color-light);
+    color: var(--color-primary);
+}
+
+/* Barra de búsqueda y selector de estado */
+.proveedor-filter-box {
+    background-color: var(--color-white);
+    border: 1px solid #ece3e3;
+    border-radius: 12px;
+    height: 44px;
+    font-size: 0.9rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.proveedor-filter-box:focus-within,
+.proveedor-filter-box:focus {
+    border-color: var(--color-success);
+    box-shadow: 0 0 0 3px rgba(195, 99, 99, 0.12);
+}
+
+.proveedor-input {
+    border: 1px solid #ece3e3;
+    border-radius: 10px;
+    color: var(--color-primary);
+    font-size: 0.9rem;
+}
+
+.proveedor-input:focus {
+    border-color: var(--color-success);
+    box-shadow: 0 0 0 3px rgba(195, 99, 99, 0.12);
+}
+
+/* Tarjeta y Tabla */
+.proveedores-card {
+    background-color: var(--color-white);
+    border-radius: 18px;
+    padding: 20px;
+    border: 1px solid #f0e8e8;
+    box-shadow: 0 2px 12px rgba(44, 18, 18, 0.03);
+}
+
+.table-proveedores {
+    margin-bottom: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.table-proveedores thead th {
+    background-color: #f9f1f1;
+    color: var(--color-primary);
+    font-weight: 600;
+    font-size: 0.86rem;
+    border: none;
+    padding: 11px 12px;
+    white-space: nowrap;
+}
+
+.table-proveedores thead th:first-child {
+    border-top-left-radius: 10px;
+    border-bottom-left-radius: 10px;
+}
+
+.table-proveedores thead th:last-child {
+    border-top-right-radius: 10px;
+    border-bottom-right-radius: 10px;
+}
+
+.table-proveedores tbody td {
+    padding: 13px 12px;
+    vertical-align: middle;
+    border-bottom: 1px solid #f3eded;
+    color: var(--color-primary);
+    font-size: 0.88rem;
+}
+
+.table-proveedores tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Cantidad de productos asociados */
+.badge-productos-asociados {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 8px;
+    background-color: #fbe9e9;
+    color: var(--color-success);
+    font-weight: 700;
+    font-size: 0.82rem;
+}
+
+/* Contenedor de badge + switch en columna Estado */
+.estado-prov-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.badge-estado-prov {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 74px;
+    padding: 5px 14px;
+    border-radius: 50px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.badge-prov-activo {
+    background-color: #e4f2e2;
+    color: #2e7d32;
+}
+
+.badge-prov-inactivo {
+    background-color: #fae3e3;
+    color: #b71c1c;
+}
+
+.switch-estado-prov {
+    position: relative;
+    display: inline-block;
+    width: 46px;
+    height: 24px;
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.switch-estado-prov input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider-estado-prov {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background-color: #a8a8a8;
+    transition: background-color 0.25s ease;
+    border-radius: 50px;
+}
+
+.slider-estado-prov::before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #707070;
+    transition: transform 0.25s ease, background-color 0.25s ease;
+    border-radius: 50%;
+}
+
+.switch-estado-prov input:checked + .slider-estado-prov {
+    background-color: var(--color-success, #b84a4a);
+}
+
+.switch-estado-prov input:checked + .slider-estado-prov::before {
+    background-color: #ffffff;
+    transform: translateX(22px);
+}
+
+.switch-estado-prov input:disabled + .slider-estado-prov {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+/* Botones de acción en fila */
+.btn-accion-prov {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: none;
+    background-color: #f9ebeb;
+    color: var(--color-success);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-accion-prov:hover {
+    background-color: var(--color-success);
+    color: var(--color-white);
+}
+
+/* Modales */
+.modal-prov-content {
+    border: none;
+    border-radius: 18px;
+    padding: 6px;
+    background-color: var(--color-white);
+}
+
+@media (max-width: 767.98px) {
+    .proveedores-card {
+        padding: 14px;
+        border-radius: 14px;
+    }
+
+    .table-proveedores thead th,
+    .table-proveedores tbody td {
+        padding: 10px 8px;
+        font-size: 0.84rem;
+    }
+}

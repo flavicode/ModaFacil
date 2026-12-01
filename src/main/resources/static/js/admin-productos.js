@@ -474,17 +474,6 @@ archivoImagenEditar.addEventListener("change", () => {
     console.log("Nueva imagen seleccionada:", archivo.name);
 });
 
-
-// EDITAR INVENTARIO
-btnEditarInventario.addEventListener("click", () => {
-    const idProducto = document.getElementById("editarIdProducto").value;
-    if (!idProducto) {
-        return;
-    }
-    const url = btnEditarInventario.dataset.url;
-    window.location.href = url;
-});
-
 // CANCELAR PETICIÓN AL CERRAR EL MODAL
 modalEditarElemento.addEventListener("hide.bs.modal", (event) => {
     if (btnCambiarImagen.disabled) {
@@ -587,54 +576,74 @@ formularioEditar.addEventListener("submit", async (event) => {
 });
 
 // CARGAR CATEGORÍAS SEGÚN EL GÉNERO
-function cargarCategoriasPorGenero(genero, idCategoriaSeleccionada = null) {
+function cargarCategoriasPorGenero(
+    genero,
+    idCategoriaSeleccionada = null,
+    idSelector = "editarCategoria"
+) {
 
-    const selectCategoria = document.getElementById("editarCategoria");
+    const selectCategoria =
+        document.getElementById(idSelector);
 
     // Eliminar categorías anteriores
     selectCategoria.replaceChildren();
 
+    // Obtener categorías del género
+    const categorias =
+        categoriasAdminPorGenero?.[genero] ?? [];
+
     // Agregar opción inicial
     selectCategoria.add(
-        new Option("Seleccione una categoría", "")
+        new Option(
+            genero
+                ? "Seleccione una categoría"
+                : "Seleccione primero un género",
+            ""
+        )
     );
 
-    // Obtener categorías correspondientes al género
-    const categorias = categoriasAdminPorGenero[genero] ?? [];
-
-    // Agregar categorías al selector
+    // Agregar categorías disponibles
     categorias.forEach(categoria => {
 
-        const opcion = new Option(
-            categoria.nombre,
-            categoria.idCategoria
+        selectCategoria.add(
+            new Option(
+                categoria.nombre,
+                categoria.idCategoria
+            )
         );
 
-        selectCategoria.add(opcion);
     });
 
-    // Seleccionar la categoría actual del producto
+    // Seleccionar categoría cuando se está editando
     if (idCategoriaSeleccionada !== null) {
-        selectCategoria.value = String(idCategoriaSeleccionada);
+
+        selectCategoria.value =
+            String(idCategoriaSeleccionada);
+
     }
 
-    // Mantener opción inicial si la categoría no corresponde
     if (selectCategoria.selectedIndex === -1) {
         selectCategoria.value = "";
     }
 
-    selectCategoria.disabled = categorias.length === 0;
-    // ACTUALIZAR CATEGORÍAS AL CAMBIAR EL GÉNERO
-    document.getElementById("editarGenero").addEventListener("change", (event) => {
+    selectCategoria.disabled =
+        categorias.length === 0;
+}
 
-        const genero = event.target.value;
+
+// ACTUALIZAR CATEGORÍAS EN EL MODAL EDITAR
+document.getElementById("editarGenero")
+    .addEventListener("change", (event) => {
 
         const categoriaActual =
             document.getElementById("editarCategoria").value;
 
-        cargarCategoriasPorGenero(genero, categoriaActual);
+        cargarCategoriasPorGenero(
+            event.target.value,
+            categoriaActual
+        );
+
     });
-}
 
 // REDIRIGIR AL INVENTARIO DEL PRODUCTO
 btnEditarInventario.addEventListener("click", () => {
@@ -648,4 +657,171 @@ btnEditarInventario.addEventListener("click", () => {
 
     window.location.href =
         `${urlInventario}?idProducto=${encodeURIComponent(idProducto)}`;
+});
+
+// ==========================================
+// MODAL REGISTRAR PRODUCTO
+// ==========================================
+const modalRegistrarElemento = document.getElementById("modalRegistrarProducto");
+const formularioRegistrar = document.getElementById("formRegistrarProducto");
+const resultadoRegistrar = document.getElementById("registrarResultado");
+const imagenRegistrar = document.getElementById("registrarImagen");
+const placeholderRegistrar = document.getElementById("registrarImagenPlaceholder");
+const archivoImagenRegistrar = document.getElementById("registrarArchivoImagen");
+const btnSeleccionarImagen = document.getElementById("btnSeleccionarImagen");
+const btnConfirmarRegistro = document.getElementById("btnConfirmarRegistro");
+const generoRegistrar = document.getElementById("registrarGenero");
+const categoriaRegistrar = document.getElementById("registrarCategoria");
+let imagenTemporalRegistro = null;
+let registrandoProducto = false;
+
+// CONFIGURAR MODAL
+bootstrap.Modal.getOrCreateInstance(modalRegistrarElemento, {
+    backdrop: "static",
+    keyboard: false
+});
+
+// MOSTRAR MENSAJES
+function mostrarResultadoRegistro(mensaje, exito = false) {
+    resultadoRegistrar.className = exito ? "alert alert-success" : "alert alert-danger";
+    resultadoRegistrar.textContent = mensaje;
+}
+
+// LIMPIAR IMAGEN
+function limpiarImagenRegistro() {
+    if (imagenTemporalRegistro) {
+        URL.revokeObjectURL(imagenTemporalRegistro);
+        imagenTemporalRegistro = null;
+    }
+    archivoImagenRegistrar.value = "";
+    imagenRegistrar.removeAttribute("src");
+    imagenRegistrar.classList.add("d-none");
+    placeholderRegistrar.classList.remove("d-none");
+}
+
+// LIMPIAR FORMULARIO AL ABRIR
+modalRegistrarElemento.addEventListener("show.bs.modal", () => {
+    formularioRegistrar.reset();
+    limpiarImagenRegistro();
+    resultadoRegistrar.className = "alert d-none";
+    resultadoRegistrar.textContent = "";
+    cargarCategoriasPorGenero("", null, "registrarCategoria");
+    btnConfirmarRegistro.disabled = false;
+    btnSeleccionarImagen.disabled = false;
+    registrandoProducto = false;
+});
+
+// CARGAR CATEGORÍAS SEGÚN EL GÉNERO
+generoRegistrar.addEventListener("change", () => {
+    cargarCategoriasPorGenero(generoRegistrar.value, null, "registrarCategoria");
+});
+// ABRIR EXPLORADOR DE ARCHIVOS
+btnSeleccionarImagen.addEventListener("click", () => {
+    archivoImagenRegistrar.click();
+});
+
+// PREVISUALIZAR IMAGEN
+archivoImagenRegistrar.addEventListener("change", () => {
+    const archivo = archivoImagenRegistrar.files[0];
+    if (!archivo) {
+        limpiarImagenRegistro();
+        return;
+    }
+    // Validar tamaño
+    if (archivo.size > 5 * 1024 * 1024) {
+        limpiarImagenRegistro();
+        mostrarResultadoRegistro("La imagen no puede superar los 5 MB.");
+        return;
+    }
+    // Validar formato
+    const formatosPermitidos = ["image/jpeg", "image/png", "image/webp"];
+    if (!formatosPermitidos.includes(archivo.type)) {
+        limpiarImagenRegistro();
+        mostrarResultadoRegistro("Seleccione una imagen JPG, PNG o WEBP.");
+        return;
+    }
+    // Liberar imagen anterior
+    if (imagenTemporalRegistro) {
+        URL.revokeObjectURL(imagenTemporalRegistro);
+    }
+    // Crear vista previa
+    imagenTemporalRegistro = URL.createObjectURL(archivo);
+    imagenRegistrar.src = imagenTemporalRegistro;
+    imagenRegistrar.classList.remove("d-none");
+    placeholderRegistrar.classList.add("d-none");
+    resultadoRegistrar.className = "alert d-none";
+    resultadoRegistrar.textContent = "";
+});
+
+// REGISTRAR PRODUCTO
+formularioRegistrar.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (registrandoProducto || !formularioRegistrar.reportValidity()) {
+        return;
+    }
+    // Validar categoría
+    if (!categoriaRegistrar.value) {
+        mostrarResultadoRegistro("Debe seleccionar una categoría.");
+        return;
+    }
+    // Validar imagen obligatoria
+    if (!archivoImagenRegistrar.files.length) {
+        mostrarResultadoRegistro("Debe seleccionar una imagen del producto.");
+        return;
+    }
+    resultadoRegistrar.className = "alert d-none";
+    resultadoRegistrar.textContent = "";
+    // Obtener datos antes de deshabilitar controles
+    const datos = new FormData(formularioRegistrar);
+    registrandoProducto = true;
+    btnConfirmarRegistro.disabled = true;
+    btnSeleccionarImagen.disabled = true;
+    btnConfirmarRegistro.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span> Registrando...`;
+    let registrado = false;
+    try {
+        const respuesta = await fetch(formularioRegistrar.action, { method: "POST", body: datos });
+        if (respuesta.redirected) {
+            throw new Error("La sesión ha expirado.");
+        }
+        const tipoContenido = respuesta.headers.get("content-type") ?? "";
+        if (!tipoContenido.includes("application/json")) {
+            throw new Error("El servidor devolvió una respuesta inesperada.");
+        }
+        const resultado = await respuesta.json();
+        if (!respuesta.ok || !resultado.ok) {
+            throw new Error(resultado.mensaje ?? "No se pudo registrar el producto.");
+        }
+        mostrarResultadoRegistro(resultado.mensaje, true);
+        registrado = true;
+        setTimeout(() => {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("busqueda");
+            url.searchParams.delete("estado");
+            window.location.href = url.toString();
+        }, 1000);
+    } catch (error) {
+        mostrarResultadoRegistro(error.message);
+        console.error("Error al registrar producto:", error);
+    } finally {
+        if (!registrado) {
+            registrandoProducto = false;
+            btnConfirmarRegistro.disabled = false;
+            btnSeleccionarImagen.disabled = false;
+            btnConfirmarRegistro.innerHTML = `<i class="bi bi-check-circle me-2"></i> Registrar producto`;
+        }
+    }
+});
+// EVITAR CERRAR DURANTE EL REGISTRO
+modalRegistrarElemento.addEventListener("hide.bs.modal", (event) => {
+    if (registrandoProducto) {
+        event.preventDefault();
+    }
+});
+// LIMPIAR AL CERRAR EL MODAL
+modalRegistrarElemento.addEventListener("hidden.bs.modal", () => {
+    formularioRegistrar.reset();
+    limpiarImagenRegistro();
+    resultadoRegistrar.className = "alert d-none";
+    resultadoRegistrar.textContent = "";
+    document.getElementById("btnRegistrarProducto")?.focus();
 });

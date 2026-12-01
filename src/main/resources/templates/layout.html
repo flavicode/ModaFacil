@@ -3,7 +3,7 @@
     <head th:fragment="head(titleText, page_style)">
         <meta charset="UTF-8"/>
         <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-        <title th:text="|ModaFacil - ${titleText}|">ModaFacil</title>
+        <title th:text="|ModaFácil - ${titleText}|">ModaFácil</title>
         <!-- Fuentes -->
         <link rel="preconnect" href="https://fonts.googleapis.com"/>
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -26,7 +26,7 @@
                 <div class="container d-flex align-items-center">
                     <a class="navbar-brand d-flex align-items-center gap-2 fw-bold fs-4 text-primary m-0 py-0" th:href="@{/}">
                         <img th:src="@{/img/logo.png}" alt="Logo ModaFácil" class="flex-shrink-0 rounded-3" style="width: 38px; height: 38px; object-fit: cover;">
-                        <span class="d-none d-sm-inline">Moda<span class="text-success">Facil</span></span>
+                        <span class="d-none d-sm-inline">Moda<span class="text-success">Fácil</span></span>
                     </a>
                     <button class="navbar-toggler ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                         <span class="navbar-toggler-icon"></span>
@@ -34,7 +34,8 @@
                     <div class="collapse navbar-collapse align-items-center" id="navbarNav">
                         <ul class="navbar-nav ms-lg-4 mb-0 fw-medium gap-3 gap-xl-4 text-center text-lg-start d-lg-flex align-items-lg-center pt-3 pt-lg-0">
                             <li class="nav-item">
-                                <a class="nav-link nav-link-custom py-lg-0" th:classappend="${paginaActual == 'inicio' ? 'active' : ''}"  th:href="@{/}">Página Principal</a></li>
+                                <a class="nav-link nav-link-custom py-lg-0" th:classappend="${paginaActual == 'inicio' ? 'active' : ''}"  th:href="@{/}">Página Principal</a>
+                            </li>
                             <!--Catálogo de Productos-->
                             <li class="nav-item">
                                 <!-- Si NO hay sesión iniciada: Abre el Modal -->
@@ -50,12 +51,14 @@
                             <li class="nav-item">
                                 <a th:if="${session.logged == null}" class="nav-link nav-link-custom py-lg-0 btn-nav-comparar"
                                     th:classappend="${paginaActual == 'comparar' ? 'active' : ''}"
-                                    href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#modalAvisoLogin">Comparar Precios</a></li>
+                                    href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#modalAvisoLogin">Comparar Precios</a>
                                 <a th:if="${session.logged != null}" class="nav-link nav-link-custom py-lg-0 btn-nav-comparar"
                                     th:classappend="${paginaActual == 'comparar' ? 'active' : ''}"
-                                    th:href="@{/comparar}">Comparar Precios</a></li>
+                                    th:href="@{/comparar}">Comparar Precios</a>
+                            </li>
                             <li class="nav-item">
-                                <a class="nav-link nav-link-custom py-lg-0" th:classappend="${paginaActual == 'contacto' ? 'active' : ''}" th:href="@{/contacto}">Contacto</a></li>
+                                <a class="nav-link nav-link-custom py-lg-0" th:classappend="${paginaActual == 'contacto' ? 'active' : ''}" th:href="@{/contacto}">Contacto</a>
+                            </li>
                         </ul>
 
                         <!-- Si NO hay sesión iniciada -->
@@ -74,7 +77,7 @@
                             </button>
 
                             <div class="dropdown d-none d-lg-block">
-                                <div class="d-none d-lg-flex align-items-center gap-2 px-3 py-2 rounded-3 bg-success-subtle-hover cursor-pointer user-select-none user-dropdown-toggle" 
+                                <div class="d-none d-lg-flex align-items-center gap-2 px-3 rounded-3 bg-success-subtle-hover cursor-pointer user-select-none user-dropdown-toggle" 
                                     id="userMenuDropdown" data-bs-toggle="dropdown" aria-expanded="false">
                                     <span class="fw-bold small text-dark lh-1" th:text="${session.logged?.nombre}">Usuario</span>
                                     <i class="bi bi-person-circle fs-3 text-primary flex-shrink-0"></i>

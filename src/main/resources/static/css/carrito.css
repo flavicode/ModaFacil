@@ -198,23 +198,6 @@
 /* ESTILOS PARA EL BOTÓN Y CONTADOR DE CARRITO */
 /* ========================================= */
 
-.btn-carrito-header {
-    background: transparent !important;
-    border: none !important;
-    position: relative !important;
-    cursor: pointer !important;
-    color: #292929 !important;
-    padding: 6px 10px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    text-decoration: none !important;
-}
-
-.btn-carrito-header:hover {
-    color: #bf6265 !important;
-}
-
 .carrito-contador {
     position: absolute !important;
     top: 0px !important;

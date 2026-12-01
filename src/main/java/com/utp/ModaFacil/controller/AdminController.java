@@ -1,30 +1,31 @@
 package com.utp.ModaFacil.controller;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import com.utp.ModaFacil.model.ProductoEditarAdmin;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.dao.DataAccessException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.utp.ModaFacil.dao.InventarioDAO;
 import com.utp.ModaFacil.model.ProductoDetalleAdmin;
-import com.utp.ModaFacil.model.Usuario;
+import com.utp.ModaFacil.model.ProductoEditarAdmin;
 import com.utp.ModaFacil.model.ProductoInventario;
-import com.utp.ModaFacil.service.ProductoAdminService;
-import java.io.IOException;
+import com.utp.ModaFacil.model.ProductoRegistrarAdmin;
+import com.utp.ModaFacil.model.Usuario;
 import com.utp.ModaFacil.service.ImagenProductoService;
+import com.utp.ModaFacil.service.ProductoAdminService;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -72,7 +73,7 @@ public class AdminController {
         model.addAttribute("categoriasPorGenero", productoAdminService.obtenerCategoriasPorGenero());
         return "admin/productos";
     }
-    @PostMapping("/productos/{id}/estado")
+        @PostMapping("/productos/{id}/estado")
         @ResponseBody
         public ResponseEntity<Map<String, Object>> actualizarEstadoProducto(
                 @PathVariable("id") Long idProducto,
@@ -195,6 +196,111 @@ public class AdminController {
                 // Eliminar la nueva imagen si no se actualizó el producto
                 if (!actualizado && nombreImagen != null) {
                     imagenProductoService.eliminarImagen(nombreImagen);
+                }
+            }
+        }
+        
+        // REGISTRAR NUEVO PRODUCTO
+        @PostMapping("/productos/registrar")
+        @ResponseBody
+        public ResponseEntity<Map<String, Object>> registrarProducto(
+                @ModelAttribute ProductoRegistrarAdmin producto,
+                @RequestParam(name = "imagen", required = false)
+                MultipartFile imagen,
+                HttpSession session) {
+
+            // Validar permisos de administrador
+            if (!esAdmin(session)) {
+
+                return ResponseEntity.status(403).body(
+                    Map.of(
+                        "ok", false,
+                        "mensaje", "No tienes permisos de administrador."
+                    )
+                );
+            }
+
+            String nombreImagen = null;
+            boolean registrado = false;
+
+            try {
+
+                // Validar imagen obligatoria
+                if (imagen == null || imagen.isEmpty()) {
+
+                    throw new IllegalArgumentException(
+                        "Debe seleccionar una imagen del producto."
+                    );
+                }
+
+                // Guardar imagen físicamente
+                nombreImagen =
+                    imagenProductoService.guardarImagen(imagen);
+
+                // Registrar producto en MySQL
+                registrado = productoAdminService.registrarProducto(
+                    producto,
+                    nombreImagen
+                );
+
+                // Validar resultado
+                if (!registrado) {
+
+                    return ResponseEntity.status(500).body(
+                        Map.of(
+                            "ok", false,
+                            "mensaje", "No se pudo registrar el producto."
+                        )
+                    );
+                }
+
+                // Respuesta exitosa
+                return ResponseEntity.status(201).body(
+                    Map.of(
+                        "ok", true,
+                        "mensaje", "Producto registrado correctamente."
+                    )
+                );
+
+            } catch (IllegalArgumentException e) {
+
+                return ResponseEntity.badRequest().body(
+                    Map.of(
+                        "ok", false,
+                        "mensaje", e.getMessage()
+                    )
+                );
+
+            } catch (IOException e) {
+
+                e.printStackTrace();
+
+                return ResponseEntity.status(500).body(
+                    Map.of(
+                        "ok", false,
+                        "mensaje", "No se pudo almacenar la imagen."
+                    )
+                );
+
+            } catch (DataAccessException e) {
+
+                e.printStackTrace();
+
+                return ResponseEntity.status(500).body(
+                    Map.of(
+                        "ok", false,
+                        "mensaje", "Ocurrió un error al registrar el producto."
+                    )
+                );
+
+            } finally {
+
+                // Eliminar imagen si no se registró el producto
+                if (!registrado && nombreImagen != null) {
+
+                    imagenProductoService.eliminarImagen(
+                        nombreImagen
+                    );
                 }
             }
         }

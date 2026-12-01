@@ -284,7 +284,6 @@
 }
 
 /* DESCRIPCIÓN Y ESPECIFICACIONES */
-
 .detalle-seccion {
     background-color: #f8eeee;
     border-radius: 12px;
@@ -649,6 +648,117 @@
 
     .editar-seccion {
         padding: 12px;
+    }
+}
+
+/* ==========================================
+   REGISTRAR PRODUCTO
+   ========================================== */
+.productos-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    width: 100%;
+    margin-bottom: 24px;
+}
+
+.productos-cabecera-info {
+    flex: 1;
+    min-width: 0;
+}
+
+/* BOTÓN REGISTRAR PRODUCTO */
+.btn.btn-registrar-producto {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    background-color: #c65f64;
+    border: 1px solid #c65f64;
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    flex-shrink: 0;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn.btn-registrar-producto i {
+    font-size: 19px;
+}
+
+.btn.btn-registrar-producto:hover {
+    background-color: #a94c52;
+    border-color: #a94c52;
+    color: #ffffff;
+}
+
+.btn.btn-registrar-producto:disabled {
+    background-color: #d7a3a5;
+    border-color: #d7a3a5;
+    color: #ffffff;
+    opacity: 0.8;
+}
+
+
+/* IMAGEN SIN SELECCIONAR */
+.registrar-imagen-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 220px;
+    width: 100%;
+    background-color: #faf5f5;
+    border: 2px dashed #dfc5c5;
+    border-radius: 14px;
+    color: #a58b8b;
+    text-align: center;
+    padding: 15px;
+}
+
+.registrar-imagen-placeholder i {
+    font-size: 42px;
+    color: #c65f64;
+}
+
+.registrar-imagen-placeholder span {
+    font-size: 13px;
+}
+
+/* AVISO INFORMATIVO */
+.registrar-aviso {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid #ead7d7;
+    background-color: #faf5f5;
+    color: #795c5c;
+    font-size: 13px;
+}
+
+.registrar-aviso i {
+    font-size: 18px;
+    color: #c65f64;
+    flex-shrink: 0;
+}
+
+/* DISEÑO RESPONSIVO */
+
+@media (max-width: 767px) {
+    #btnRegistrarProducto {
+        width: 100%;
+    }
+    .registrar-imagen-placeholder {
+        min-height: 180px;
     }
 }
 

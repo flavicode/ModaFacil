@@ -1,4 +1,3 @@
-/*
 package com.utp.ModaFacil.controller;
 
 import java.util.List;
@@ -84,10 +83,10 @@ public class ProveedorController {
         }
         return "redirect:/admin/proveedores";
     }
-/* 
+
     @PostMapping("/{id}/actualizar")
     @ResponseBody
-    public ResponseEntity> actualizar(
+    public ResponseEntity<Map<String, Object>> actualizar(
             @PathVariable("id") Long id,
             @ModelAttribute Proveedor proveedor,
             HttpSession session) {
@@ -108,9 +107,34 @@ public class ProveedorController {
         }
     }
 
+    @PostMapping("/{id}/estado")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> cambiarEstado(
+            @PathVariable("id") Long id,
+            @RequestParam("activo") boolean activo,
+            HttpSession session) {
+
+        if (!esAdmin(session)) {
+            return ResponseEntity.status(403).body(Map.of("ok", false, "mensaje", "No tienes permisos."));
+        }
+        try {
+            boolean ok = proveedorService.cambiarEstado(id, activo);
+            if (!ok) {
+                return ResponseEntity.status(404).body(Map.of("ok", false, "mensaje", "Proveedor no encontrado."));
+            }
+            return ResponseEntity.ok(Map.of(
+                "ok", true,
+                "activo", activo,
+                "mensaje", activo ? "Proveedor activado correctamente." : "Proveedor desactivado correctamente."
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("ok", false, "mensaje", "No se pudo actualizar el estado."));
+        }
+    }
+
     @PostMapping("/{id}/eliminar")
     @ResponseBody
-    public ResponseEntity> eliminar(@PathVariable("id") Long id, HttpSession session) {
+    public ResponseEntity<Map<String, Object>> eliminar(@PathVariable("id") Long id, HttpSession session) {
         if (!esAdmin(session)) {
             return ResponseEntity.status(403).body(Map.of("ok", false, "mensaje", "No tienes permisos."));
         }
@@ -132,4 +156,3 @@ public class ProveedorController {
         return usuario != null && "ADMIN".equalsIgnoreCase(String.valueOf(usuario.getRol()));
     }
 }
-*/

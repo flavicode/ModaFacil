@@ -76,6 +76,9 @@ input::placeholder {
     text-decoration: none; /* Quita el subrayado de los enlaces */
     font-weight: 500;
 }
+.nav-item {
+    line-height: 1.2 !important;
+}
 
 /* Efecto al pasar el mouse (Hover) y estado Activo (página actual) */
 .nav-link-custom:hover,
@@ -120,14 +123,13 @@ input::placeholder {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
     background: transparent;
     border: none;
     border-radius: 50%;
     color: var(--color-primary);
     cursor: pointer;
     transition: background-color 0.25s ease,color 0.25s ease;
+    text-decoration: none !important;
 }
 
 .btn-carrito-header:hover {
