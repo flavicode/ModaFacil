@@ -316,4 +316,16 @@ public class ProductoDAO {
 
         return filasAfectadas == 1;
     }
+
+    public Map<String, Object> diagnosticarBaseDatos() {
+        return jdbc.queryForMap("""
+            SELECT
+                @@hostname AS servidor,
+                @@port AS puerto,
+                @@datadir AS directorio,
+                DATABASE() AS base_datos,
+                (SELECT COUNT(*) FROM productos) AS total_productos
+            """);
+    }
+
 }

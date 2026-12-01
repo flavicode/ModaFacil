@@ -35,6 +35,7 @@ public class ProductoAdminService {
         return productoDAO.buscarProductosAdmin(busqueda, estado);
     }
     public long contarProductos() {
+        System.out.println("BASE DE DATOS CONECTADA: " +productoDAO.diagnosticarBaseDatos());
         return productoDAO.contarProductosAdmin();
     }
 
