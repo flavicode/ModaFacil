@@ -1,0 +1,215 @@
+/* BOTÓN PRODUCTOS ASOCIADOS */
+.btn-productos-asociados {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 7px 12px;
+    background-color: #fce8e8;
+    color: #b6494e;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-productos-asociados:hover {
+    background-color: #b6494e;
+    color: #fff;
+}
+
+
+/* MODAL */
+.ofertas-modal {
+    background-color: #fff;
+    border: none;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+}
+
+.ofertas-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid #eadadb;
+}
+
+.ofertas-icono-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    background-color: #fce4e7;
+    color: #b6494e;
+    border-radius: 12px;
+    font-size: 24px;
+}
+
+
+/* INFORMACIÓN DEL PROVEEDOR */
+.ofertas-proveedor {
+    background-color: #faf5f5;
+    border: 1px solid #eadadb;
+    border-radius: 12px;
+    padding: 16px;
+}
+
+.ofertas-proveedor i {
+    color: #b6494e;
+}
+
+
+/* FORMULARIO */
+.ofertas-seccion {
+    background-color: #fdf9f9;
+    border: 1px solid #eadadb;
+    border-radius: 12px;
+    padding: 18px;
+}
+
+.ofertas-titulo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    color: #8b292d;
+    margin-bottom: 16px;
+}
+
+.ofertas-modal .form-control,
+.ofertas-modal .form-select,
+.ofertas-modal .input-group-text {
+    border-color: #e2cdcd;
+    background-color: #fff;
+    min-height: 42px;
+}
+
+.ofertas-modal .form-control:focus,
+.ofertas-modal .form-select:focus {
+    border-color: #c65f64;
+    box-shadow: 0 0 0 3px rgba(198, 95, 100, 0.12);
+}
+
+
+/* TABLA DE PRODUCTOS */
+.ofertas-tabla {
+    border: 1px solid #eadadb;
+    border-radius: 12px;
+}
+
+.ofertas-tabla thead th {
+    background-color: #f7e5e5;
+    font-size: 14px;
+    padding: 14px;
+}
+
+.ofertas-tabla tbody td {
+    padding: 14px;
+    font-size: 14px;
+    border-color: #f1e5e5;
+}
+
+.ofertas-precio {
+    font-weight: 600;
+    color: #8b292d;
+    white-space: nowrap;
+}
+
+
+/* AVISO INFORMATIVO */
+.ofertas-aviso {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: #faf5f5;
+    border: 1px solid #eadadb;
+    color: #795c5c;
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 13px;
+}
+
+.ofertas-aviso i {
+    color: #b6494e;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+/* ACCIONES DE PRODUCTOS ASOCIADOS */
+
+.ofertas-acciones {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.btn-oferta-accion {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background-color: #fbefef;
+    color: #8b292d;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-oferta-accion:hover {
+    background-color: #b6494e;
+    color: #fff;
+}
+
+.btn-oferta-desvincular {
+    background-color: #fce4e7;
+    color: #b91c1c;
+}
+
+.btn-oferta-desvincular:hover {
+    background-color: #dc3545;
+    color: #fff;
+}
+
+.btn-oferta-guardar {
+    background-color: #e4f2dc;
+    color: #245b19;
+}
+
+.btn-oferta-guardar:hover {
+    background-color: #39832d;
+    color: #fff;
+}
+
+.btn-oferta-accion:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+/* INPUT PARA EDITAR PRECIO */
+
+.oferta-input-precio {
+    width: 110px;
+    min-width: 90px;
+    font-size: 14px;
+}
+
+
+/* CONFIRMACIÓN DE DESVINCULACIÓN */
+
+.ofertas-confirmacion {
+    background-color: #fff5f5;
+    border: 1px solid #ebc8c8;
+    border-radius: 12px;
+    padding: 16px;
+    color: #8b292d;
+}
+
+.ofertas-confirmacion strong {
+    font-size: 16px;
+}

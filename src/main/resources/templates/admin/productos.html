@@ -25,6 +25,7 @@
 
                 <!-- FILTROS DE PRODUCTOS -->
                 <form id="formFiltros" class="filtros-productos" th:action="@{/admin/productos}" method="get">
+                    <input type="hidden" name="pagina" value="1">
                     <div class="row g-3 align-items-center">
                         <!-- Buscador -->
                         <div class="col-12 col-md-5">
@@ -79,7 +80,7 @@
                                 <tr th:each="producto, iter : ${productos}">
 
                                     <!-- Número de fila -->
-                                    <td th:text="${iter.count}"></td>
+                                    <td th:text="${desde + iter.index}"></td>
 
                                     <!-- Producto -->
                                     <td>
@@ -160,6 +161,21 @@
                                                 <i class="bi bi-pencil"></i>
 
                                             </button>
+                                            <!-- Eliminar producto -->
+                                            <button type="button"
+                                                    class="btn btn-accion btn-eliminar"
+                                                    th:data-id="${producto.idProducto()}"
+                                                    th:data-nombre="${producto.nombre()}"
+                                                    th:data-codigo="${producto.codigo()}"
+                                                    th:data-url="@{/admin/productos/{id}/eliminar(id=${producto.idProducto()})}"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#modalEliminarProducto"
+                                                    title="Eliminar producto"
+                                                    aria-label="Eliminar producto">
+
+                                                <i class="bi bi-trash"></i>
+
+                                            </button>
 
                                         </div>
                                     </td>
@@ -185,9 +201,150 @@
                     </div>
 
                     <!-- Contador de productos -->
-                    <p class="text-muted mt-3"
-                    th:text="|Mostrando ${#lists.size(productos)} de ${totalProductos} productos|">
-                    </p>
+                    <!-- PAGINACIÓN DE PRODUCTOS -->
+                    <div class="productos-paginacion">
+
+                        <!-- CONTADOR -->
+                        <div class="paginacion-contador">
+
+                            <span th:text="|Mostrando ${desde} - ${hasta} de ${totalProductos} productos|">
+                            </span>
+
+                        </div>
+
+                        <!-- NAVEGACIÓN ENTRE PÁGINAS -->
+                        <nav th:if="${totalPaginas > 1}"
+                            aria-label="Paginación de productos">
+
+                            <div class="paginacion-botones">
+
+                                <!-- PRIMERA PÁGINA -->
+                                <a class="btn btn-pagina"
+                                th:if="${pagina > 1}"
+                                th:href="@{/admin/productos(
+                                        busqueda=${busqueda},
+                                        estado=${estado},
+                                        pagina=1,
+                                        cantidad=${cantidad}
+                                )}"
+                                title="Primera página"
+                                aria-label="Primera página">
+
+                                    <i class="bi bi-chevron-double-left"></i>
+
+                                </a>
+
+                                <!-- ANTERIOR -->
+                                <a class="btn btn-pagina"
+                                th:if="${pagina > 1}"
+                                th:href="@{/admin/productos(
+                                        busqueda=${busqueda},
+                                        estado=${estado},
+                                        pagina=${pagina - 1},
+                                        cantidad=${cantidad}
+                                )}"
+                                title="Página anterior"
+                                aria-label="Página anterior">
+
+                                    <i class="bi bi-chevron-left"></i>
+
+                                </a>
+
+                                <!-- NÚMEROS DE PÁGINA -->
+                                <th:block th:each="numero :
+                                    ${#numbers.sequence(inicioPaginas, finPaginas)}">
+
+                                    <!-- PÁGINA ACTUAL -->
+                                    <span th:if="${numero == pagina}"
+                                        class="btn btn-pagina pagina-activa"
+                                        aria-current="page"
+                                        th:text="${numero}">
+                                    </span>
+
+                                    <!-- OTRAS PÁGINAS -->
+                                    <a th:unless="${numero == pagina}"
+                                    class="btn btn-pagina"
+                                    th:text="${numero}"
+                                    th:href="@{/admin/productos(
+                                            busqueda=${busqueda},
+                                            estado=${estado},
+                                            pagina=${numero},
+                                            cantidad=${cantidad}
+                                    )}">
+                                    </a>
+
+                                </th:block>
+
+                                <!-- SIGUIENTE -->
+                                <a class="btn btn-pagina"
+                                th:if="${pagina < totalPaginas}"
+                                th:href="@{/admin/productos(
+                                        busqueda=${busqueda},
+                                        estado=${estado},
+                                        pagina=${pagina + 1},
+                                        cantidad=${cantidad}
+                                )}"
+                                title="Página siguiente"
+                                aria-label="Página siguiente">
+
+                                    <i class="bi bi-chevron-right"></i>
+
+                                </a>
+
+                                <!-- ÚLTIMA PÁGINA -->
+                                <a class="btn btn-pagina"
+                                th:if="${pagina < totalPaginas}"
+                                th:href="@{/admin/productos(
+                                        busqueda=${busqueda},
+                                        estado=${estado},
+                                        pagina=${totalPaginas},
+                                        cantidad=${cantidad}
+                                )}"
+                                title="Última página"
+                                aria-label="Última página">
+
+                                    <i class="bi bi-chevron-double-right"></i>
+
+                                </a>
+
+                            </div>
+
+                        </nav>
+
+                        <!-- CANTIDAD DE PRODUCTOS -->
+                        <div class="paginacion-cantidad">
+
+                            <label for="cantidadProductos">
+                                Mostrar:
+                            </label>
+
+                            <select id="cantidadProductos"
+                                    name="cantidad"
+                                    form="formFiltros"
+                                    class="form-select">
+                                <option value="2" th:selected="${cantidad == 2}">
+                                    2
+                                </option>
+                                <option value="10"
+                                        th:selected="${cantidad == 10}">
+                                    10
+                                </option>
+
+                                <option value="20"
+                                        th:selected="${cantidad == 20}">
+                                    20
+                                </option>
+
+                                <option value="50"
+                                        th:selected="${cantidad == 50}">
+                                    50
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
 
                 </div>
             </main>
@@ -668,10 +825,40 @@
                 </div>
             </div>
         </div>
-
-
-
-
+        <!-- MODAL ELIMINAR PRODUCTO -->
+        <div class="modal fade" id="modalEliminarProducto" tabindex="-1" aria-labelledby="tituloModalEliminar" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content eliminar-modal">
+                    <!-- CABECERA -->
+                    <div class="modal-header border-0">
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <!-- CUERPO -->
+                    <div class="modal-body text-center px-4 pb-4">
+                        <div class="eliminar-icono mx-auto mb-3"><i class="bi bi-trash"></i></div>
+                        <h4 id="tituloModalEliminar" class="fw-bold mb-3">¿Eliminar producto?</h4>
+                        <p class="text-muted">¿Estás seguro de que deseas eliminar este producto?</p>
+                        <!-- INFORMACIÓN DEL PRODUCTO -->
+                        <div class="eliminar-informacion mb-3">
+                            <strong id="eliminarNombre"></strong>
+                            <div id="eliminarCodigo" class="small text-muted mt-1"></div>
+                        </div>
+                        <!-- ADVERTENCIA -->
+                        <div class="eliminar-advertencia mb-3">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            <span>Esta acción es permanente y no se puede deshacer.</span>
+                        </div>
+                        <!-- RESULTADO -->
+                        <div id="eliminarResultado" class="alert d-none" role="alert"></div>
+                    </div>
+                    <!-- BOTONES -->
+                    <div class="modal-footer eliminar-footer">
+                        <button type="button" id="btnCancelarEliminacion" class="btn btn-cancelar-edicion" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" id="btnConfirmarEliminacion" class="btn btn-confirmar-eliminacion"><i class="bi bi-trash me-2"></i> Eliminar producto</button>
+                    </div>
+                </div>
+            </div>
+        </div>
         
         <div th:replace="~{layout-admin :: scriptsAdmin}"></div>
         <script th:inline="javascript">const categoriasAdminPorGenero = /*[[${categoriasPorGenero}]]*/ {};</script>

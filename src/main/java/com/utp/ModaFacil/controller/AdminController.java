@@ -26,6 +26,7 @@ import com.utp.ModaFacil.model.ProductoRegistrarAdmin;
 import com.utp.ModaFacil.model.Usuario;
 import com.utp.ModaFacil.service.ImagenProductoService;
 import com.utp.ModaFacil.service.ProductoAdminService;
+import com.utp.ModaFacil.model.PaginaProductosAdmin;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -53,24 +54,92 @@ public class AdminController {
 
     @GetMapping("/productos")
     public String productos(
-            @RequestParam(name = "busqueda", defaultValue = "")
+
+            @RequestParam(
+                name = "busqueda",
+                defaultValue = ""
+            )
             String busqueda,
 
-            @RequestParam(name = "estado", defaultValue = "todos")
+            @RequestParam(
+                name = "estado",
+                defaultValue = "todos"
+            )
             String estado,
+
+            @RequestParam(
+                name = "pagina",
+                defaultValue = "1"
+            )
+            int pagina,
+
+            @RequestParam(
+                name = "cantidad",
+                defaultValue = "10"
+            )
+            int cantidad,
 
             HttpSession session,
             Model model) {
 
+        // Validar permisos
         if (!esAdmin(session)) {
             return "redirect:/login";
         }
+
+        // Obtener productos paginados
+        PaginaProductosAdmin resultado =
+            productoAdminService.buscarProductosPaginados(
+                busqueda,
+                estado,
+                pagina,
+                cantidad
+            );
+
+        // Información principal
         model.addAttribute("paginaActual", "productos");
-        model.addAttribute("productos",productoAdminService.buscarProductos(busqueda, estado));
-        model.addAttribute("totalProductos",productoAdminService.contarProductos());
-        model.addAttribute("busqueda", busqueda);
-        model.addAttribute("estado", estado);
-        model.addAttribute("categoriasPorGenero", productoAdminService.obtenerCategoriasPorGenero());
+
+        model.addAttribute(
+            "productos",
+            resultado.productos()
+        );
+
+        model.addAttribute(
+            "totalProductos",
+            resultado.totalProductos()
+        );
+
+        // Filtros
+        model.addAttribute("busqueda", resultado.busqueda());
+        model.addAttribute("estado", resultado.estado());
+
+        // Información de paginación
+        model.addAttribute("pagina", resultado.pagina());
+        model.addAttribute("cantidad", resultado.cantidad());
+        model.addAttribute("totalPaginas", resultado.totalPaginas());
+        model.addAttribute("desde", resultado.desde());
+        model.addAttribute("hasta", resultado.hasta());
+
+        // Rango visible de botones de paginación
+        model.addAttribute(
+            "inicioPaginas",
+            Math.max(1, resultado.pagina() - 2)
+        );
+
+        model.addAttribute(
+            "finPaginas",
+            Math.min(
+                resultado.totalPaginas(),
+                resultado.pagina() + 2
+            )
+        );
+
+        // Categorías utilizadas por los modales
+        model.addAttribute(
+            "categoriasPorGenero",
+            productoAdminService.obtenerCategoriasPorGenero()
+        );
+
         return "admin/productos";
     }
         @PostMapping("/productos/{id}/estado")
@@ -304,6 +373,34 @@ public class AdminController {
                 }
             }
         }
+        // ELIMINAR PRODUCTO
+        @PostMapping("/productos/{id}/eliminar")
+        @ResponseBody
+        public ResponseEntity<Map<String, Object>> eliminarProducto(@PathVariable("id") Long idProducto, HttpSession session) {
+            // Validar permisos de administrador
+            if (!esAdmin(session)) {
+                return ResponseEntity.status(403).body(Map.of("ok", false, "mensaje", "No tienes permisos de administrador."));
+            }
+            try {
+                boolean eliminado = productoAdminService.eliminarProducto(idProducto);
+                // Verificar resultado
+                if (!eliminado) {
+                    return ResponseEntity.status(404).body(Map.of("ok", false, "mensaje", "El producto no existe."));
+                }
+                // Respuesta exitosa
+                return ResponseEntity.ok(Map.of("ok", true, "mensaje", "Producto eliminado correctamente."));
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().body(Map.of("ok", false, "mensaje", e.getMessage()));
+            } catch (IllegalStateException e) {
+                return ResponseEntity.status(409).body(Map.of("ok", false, "mensaje", e.getMessage()));
+            } catch (org.springframework.dao.DataIntegrityViolationException e) {
+                return ResponseEntity.status(409).body(Map.of("ok", false, "mensaje", "El producto tiene registros asociados y no puede eliminarse."));
+            } catch (DataAccessException e) {
+                e.printStackTrace();
+                return ResponseEntity.status(500).body(Map.of("ok", false, "mensaje", "Ocurrió un error al eliminar el producto."));
+            }
+        }
+
     //
     @GetMapping("/inventario")
     public String inventario(HttpSession session, Model model) {

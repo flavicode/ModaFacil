@@ -62,47 +62,106 @@ public class ProductoDAO {
         return total != null ? total : 0;
     }
 
-    //producto-admin1
-    public List<ProductoAdmin> buscarProductosAdmin(String busqueda, String estado) {
-        String sql = """
-            SELECT
-                p.id_producto,
-                CONCAT('P', LPAD(p.id_producto,
-                    GREATEST(5, LENGTH(p.id_producto)), '0')) AS codigo,
-                p.nombre,
-                p.imagen,
-                c.nombre AS categoria,
-                p.activo
+    // FILTROS DEL LISTADO ADMINISTRATIVO (1)
+    private static final String FILTROS_PRODUCTOS_ADMIN = """
+        FROM productos p
+        INNER JOIN categorias c
+            ON p.id_categoria = c.id_categoria
+        WHERE (
+            ? = ''
+            OR LOCATE(LOWER(?), LOWER(p.nombre)) > 0
+            OR LOCATE(
+                LOWER(?),
+                LOWER(CONCAT('P', LPAD(p.id_producto,
+                    GREATEST(5, LENGTH(p.id_producto)), '0')))
+            ) > 0
+        )
+        AND (
+            ? = 'todos'
+            OR (? = 'activo' AND p.activo = TRUE)
+            OR (? = 'inactivo' AND p.activo = FALSE)
+        )
+        """;
 
-            FROM productos p
-            INNER JOIN categorias c
-                ON p.id_categoria = c.id_categoria
-            WHERE (
-                ? = ''
-                OR LOCATE(LOWER(?), LOWER(p.nombre)) > 0
-                OR LOCATE(
-                    LOWER(?),
-                    LOWER(CONCAT('P', LPAD(p.id_producto,
-                        GREATEST(5, LENGTH(p.id_producto)), '0')))
-                ) > 0
-            )
-            AND (
-                ? = 'todos'
-                OR (? = 'activo' AND p.activo = TRUE)
-                OR (? = 'inactivo' AND p.activo = FALSE)
-            )
-            ORDER BY p.id_producto DESC
-            """;
-        return jdbc.query(sql,(rs, i) -> new ProductoAdmin(
-                rs.getLong("id_producto"),
-                rs.getString("codigo"),
-                rs.getString("nombre"),
-                rs.getString("imagen"),
-                rs.getString("categoria"),
-                rs.getBoolean("activo")
-            ),
-            busqueda,busqueda,busqueda,estado,estado,estado
+
+    private static final String CONSULTA_PRODUCTOS_ADMIN = """
+        SELECT
+            p.id_producto,
+            CONCAT('P', LPAD(p.id_producto,
+                GREATEST(5, LENGTH(p.id_producto)), '0')) AS codigo,
+            p.nombre,
+            p.imagen,
+            c.nombre AS categoria,
+            p.activo
+        """ + FILTROS_PRODUCTOS_ADMIN + """
+        ORDER BY p.id_producto DESC
+        """;
+
+
+    // BUSCAR PRODUCTOS SIN PAGINACIÓN
+    public List<ProductoAdmin> buscarProductosAdmin(
+            String busqueda,
+            String estado) {
+
+        return consultarProductosAdmin(
+            CONSULTA_PRODUCTOS_ADMIN,
+            busqueda, busqueda, busqueda,
+            estado, estado, estado
         );
+    }
+
+
+    // BUSCAR PRODUCTOS CON PAGINACIÓN
+    public List<ProductoAdmin> buscarProductosAdmin(
+            String busqueda,
+            String estado,
+            int cantidad,
+            long offset) {
+
+        String sql = CONSULTA_PRODUCTOS_ADMIN + """
+            LIMIT ? OFFSET ?
+            """;
+
+        return consultarProductosAdmin(
+            sql,
+            busqueda, busqueda, busqueda,
+            estado, estado, estado,
+            cantidad, offset
+        );
+    }
+
+
+    // MAPEAR RESULTADOS
+    private List<ProductoAdmin> consultarProductosAdmin(
+            String sql,
+            Object... parametros) {
+
+        return jdbc.query(sql, (rs, i) -> new ProductoAdmin(
+            rs.getLong("id_producto"),
+            rs.getString("codigo"),
+            rs.getString("nombre"),
+            rs.getString("imagen"),
+            rs.getString("categoria"),
+            rs.getBoolean("activo")
+        ), parametros);
+    }
+
+
+    // CONTAR PRODUCTOS SEGÚN LOS FILTROS
+    public long contarProductosAdmin(
+            String busqueda,
+            String estado) {
+
+        String sql = "SELECT COUNT(*) " + FILTROS_PRODUCTOS_ADMIN;
+
+        Long total = jdbc.queryForObject(
+            sql,
+            Long.class,
+            busqueda, busqueda, busqueda,
+            estado, estado, estado
+        );
+
+        return total != null ? total : 0L;
     }
 
     //producto-admin2
@@ -327,5 +386,101 @@ public class ProductoDAO {
                 (SELECT COUNT(*) FROM productos) AS total_productos
             """);
     }
+
+    // VERIFICAR EXISTENCIA DEL PRODUCTO
+    public boolean existeProductoAdmin(Long idProducto) {
+
+        String sql = """
+            SELECT COUNT(*)
+            FROM productos
+            WHERE id_producto = ?
+            """;
+
+        Long total = jdbc.queryForObject(
+            sql,
+            Long.class,
+            idProducto
+        );
+
+        return total != null && total > 0;
+    }
+
+    // VERIFICAR DEPENDENCIAS DEL PRODUCTO
+    public boolean tieneDependenciasProducto(Long idProducto) {
+
+        String sql = """
+            SELECT (
+                EXISTS (
+                    SELECT 1
+                    FROM ofertas
+                    WHERE id_producto = ?
+                )
+                OR EXISTS (
+                    SELECT 1
+                    FROM producto_tallas
+                    WHERE id_producto = ?
+                )
+                OR EXISTS (
+                    SELECT 1
+                    FROM carrito_items
+                    WHERE id_producto = ?
+                )
+                OR EXISTS (
+                    SELECT 1
+                    FROM detalle_ventas
+                    WHERE id_producto = ?
+                )
+            )
+            """;
+
+        Boolean tieneDependencias = jdbc.queryForObject(
+            sql,
+            Boolean.class,
+            idProducto,
+            idProducto,
+            idProducto,
+            idProducto
+        );
+
+        return Boolean.TRUE.equals(tieneDependencias);
+    }
+
+    // ELIMINAR PRODUCTO DEFINITIVAMENTE
+    public boolean eliminarProductoAdmin(Long idProducto) {
+
+        String sql = """
+            DELETE FROM productos
+            WHERE id_producto = ?
+            AND NOT EXISTS (
+                SELECT 1 FROM ofertas
+                WHERE id_producto = ?
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM producto_tallas
+                WHERE id_producto = ?
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM carrito_items
+                WHERE id_producto = ?
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM detalle_ventas
+                WHERE id_producto = ?
+            )
+            """;
+
+        int filasAfectadas = jdbc.update(
+            sql,
+            idProducto,
+            idProducto,
+            idProducto,
+            idProducto,
+            idProducto
+        );
+
+        return filasAfectadas == 1;
+    }
+
+
 
 }

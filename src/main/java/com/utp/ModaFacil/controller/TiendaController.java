@@ -7,6 +7,9 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import jakarta.servlet.RequestDispatcher;
+import jakarta.servlet.http.HttpServletRequest;
+
 import jakarta.servlet.http.HttpSession;
 
 @Controller
@@ -33,10 +36,19 @@ public class TiendaController implements ErrorController {
         return "redirect:/";
     }
 
-    // Pagina de error
+    // MANEJO DE ERRORES
     @RequestMapping("/error")
-    public String manejarError() {
-        return "error404";
+    public String manejarError(HttpServletRequest request) {
+
+        Object estado = request.getAttribute(
+            RequestDispatcher.ERROR_STATUS_CODE
+        );
+
+        if (estado instanceof Integer codigo && codigo == 404) {
+            return "error404";
+        }
+
+        return "error500";
     }
 
     // Visualizar layout

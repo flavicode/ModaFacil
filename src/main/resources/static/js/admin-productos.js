@@ -1,7 +1,7 @@
 const formulario = document.getElementById("formFiltros");
 const buscarProducto = document.getElementById("buscarProducto");
 const filtroEstado = document.getElementById("filtroEstado");
-
+const cantidadProductos = document.getElementById("cantidadProductos");
 let temporizador;
 
 // Buscar producto
@@ -17,6 +17,15 @@ buscarProducto.addEventListener("input", () => {
 
 // Filtrar por estado
 filtroEstado.addEventListener("change", () => {
+
+    clearTimeout(temporizador);
+
+    formulario.requestSubmit();
+
+});
+
+// CAMBIAR CANTIDAD DE PRODUCTOS POR PÁGINA
+cantidadProductos.addEventListener("change", () => {
 
     clearTimeout(temporizador);
 
@@ -85,12 +94,10 @@ document.addEventListener("change", async (event) => {
             resultado.activo
         );
 
-        // Actualizar resultados si hay un filtro de estado
-        const estadoFiltro =
-            document.getElementById("filtroEstado");
+        // Actualizar resultados conservando la página actual
+        const estadoFiltro =document.getElementById("filtroEstado");
         if (estadoFiltro && estadoFiltro.value !== "todos") {
-            document.getElementById("formFiltros")
-                    .requestSubmit();
+            window.location.reload();
         }
 
     } catch (error) {
@@ -797,6 +804,7 @@ formularioRegistrar.addEventListener("submit", async (event) => {
             const url = new URL(window.location.href);
             url.searchParams.delete("busqueda");
             url.searchParams.delete("estado");
+            url.searchParams.set("pagina", "1");
             window.location.href = url.toString();
         }, 1000);
     } catch (error) {
@@ -825,3 +833,102 @@ modalRegistrarElemento.addEventListener("hidden.bs.modal", () => {
     resultadoRegistrar.textContent = "";
     document.getElementById("btnRegistrarProducto")?.focus();
 });
+
+// ==========================================
+// MODAL ELIMINAR PRODUCTO
+// ==========================================
+const modalEliminarElemento = document.getElementById("modalEliminarProducto");
+const btnConfirmarEliminacion = document.getElementById("btnConfirmarEliminacion");
+const btnCancelarEliminacion = document.getElementById("btnCancelarEliminacion");
+const resultadoEliminar = document.getElementById("eliminarResultado");
+let urlEliminarProducto = null;
+let botonEliminarActual = null;
+let eliminandoProducto = false;
+
+// CARGAR INFORMACIÓN AL ABRIR EL MODAL
+modalEliminarElemento.addEventListener("show.bs.modal", (event) => {
+    const boton = event.relatedTarget;
+    if (!boton) {
+        return;
+    }
+    botonEliminarActual = boton;
+    urlEliminarProducto = boton.dataset.url;
+    // Información del producto
+    document.getElementById("eliminarNombre").textContent = boton.dataset.nombre;
+    document.getElementById("eliminarCodigo").textContent = boton.dataset.codigo;
+    // Limpiar mensajes anteriores
+    resultadoEliminar.className = "alert d-none";
+    resultadoEliminar.textContent = "";
+    // Restaurar botones
+    eliminandoProducto = false;
+    btnConfirmarEliminacion.disabled = false;
+    btnCancelarEliminacion.disabled = false;
+    btnConfirmarEliminacion.innerHTML = `<i class="bi bi-trash me-2"></i> Eliminar producto`;
+});
+
+// CONFIRMAR ELIMINACIÓN
+btnConfirmarEliminacion.addEventListener("click", async () => {
+    if (eliminandoProducto || !urlEliminarProducto) {
+        return;
+    }
+    eliminandoProducto = true;
+    btnConfirmarEliminacion.disabled = true;
+    btnCancelarEliminacion.disabled = true;
+    resultadoEliminar.className = "alert d-none";
+    resultadoEliminar.textContent = "";
+    btnConfirmarEliminacion.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span> Eliminando...`;
+    let eliminado = false;
+    try {
+        // Enviar solicitud al Controller
+        const respuesta = await fetch(urlEliminarProducto, { method: "POST" });
+        // Validar sesión
+        if (respuesta.redirected) {
+            throw new Error("La sesión ha expirado.");
+        }
+        // Validar tipo de respuesta
+        const tipoContenido = respuesta.headers.get("content-type") ?? "";
+        if (!tipoContenido.includes("application/json")) {
+            throw new Error("El servidor devolvió una respuesta inesperada.");
+        }
+        const resultado = await respuesta.json();
+        // Validar resultado
+        if (!respuesta.ok || !resultado.ok) {
+            throw new Error(resultado.mensaje ?? "No se pudo eliminar el producto.");
+        }
+        // Mostrar éxito
+        resultadoEliminar.className = "alert alert-success";
+        resultadoEliminar.textContent = resultado.mensaje;
+        eliminado = true;
+        // Recargar manteniendo filtros y página
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    } catch (error) {
+        resultadoEliminar.className = "alert alert-danger";
+        resultadoEliminar.textContent = error.message;
+        console.error("Error al eliminar producto:", error);
+    } finally {
+        if (!eliminado) {
+            eliminandoProducto = false;
+            btnConfirmarEliminacion.disabled = false;
+            btnCancelarEliminacion.disabled = false;
+            btnConfirmarEliminacion.innerHTML = `<i class="bi bi-trash me-2"></i> Eliminar producto`;
+        }
+    }
+});
+
+// EVITAR CERRAR DURANTE LA ELIMINACIÓN
+modalEliminarElemento.addEventListener("hide.bs.modal", (event) => {
+    if (eliminandoProducto) {
+        event.preventDefault();
+    }
+});
+
+// LIMPIAR MODAL AL CERRAR
+modalEliminarElemento.addEventListener("hidden.bs.modal", () => {
+    urlEliminarProducto = null;
+    resultadoEliminar.className = "alert d-none";
+    resultadoEliminar.textContent = "";
+    botonEliminarActual?.focus();
+});
+

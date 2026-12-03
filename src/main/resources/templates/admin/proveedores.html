@@ -101,7 +101,21 @@
                                 <td th:text="${prov.contacto != null ? prov.contacto : '-'}">María Quispe</td>
                                 <td th:text="${prov.telefono != null ? prov.telefono : '-'}">987 654 321</td>
                                 <td class="text-center">
-                                    <span class="badge-productos-asociados" th:text="${prov.productosAsociados}">3</span>
+                                    <button type="button"
+                                            class="badge-productos-asociados btn-productos-asociados"
+                                            th:data-id="${prov.idProveedor}"
+                                            th:data-nombre="${prov.nombre}"
+                                            th:data-url="@{/admin/proveedores/{id}/ofertas(id=${prov.idProveedor})}"
+                                            th:data-asociar-url="@{/admin/proveedores/{id}/ofertas/asociar(id=${prov.idProveedor})}"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalProductosAsociados"
+                                            title="Gestionar productos asociados"
+                                            aria-label="Gestionar productos asociados">
+                                        <i class="bi bi-box-seam"></i>
+                                        <span class="cantidad-productos-asociados"
+                                            th:text="${prov.productosAsociados}">3</span>
+                                        <i class="bi bi-chevron-right"></i>
+                                    </button>
                                 </td>
 
                                 <!-- Columna Estado: Badge + Switch -->
@@ -273,9 +287,114 @@
     </div>
 </div>
 
+<!-- MODAL PRODUCTOS ASOCIADOS -->
+<div class="modal fade" id="modalProductosAsociados" tabindex="-1" aria-labelledby="tituloModalOfertas" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content ofertas-modal">
+            <!-- CABECERA -->
+            <div class="modal-header ofertas-header">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="ofertas-icono-header"><i class="bi bi-box-seam"></i></div>
+                    <div>
+                        <h5 class="modal-title fw-bold" id="tituloModalOfertas">Productos asociados</h5>
+                        <p class="small text-muted mb-0">Gestiona los productos y precios.</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <!-- CUERPO -->
+            <div class="modal-body p-4">
+                <!-- INFORMACIÓN DEL PROVEEDOR -->
+                <div class="ofertas-proveedor mb-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <i class="bi bi-truck fs-3"></i>
+                        <div class="flex-grow-1">
+                            <strong id="ofertasNombreProveedor"></strong>
+                            <div class="small text-muted" id="ofertasRucProveedor"></div>
+                        </div>
+                        <span id="ofertasEstadoProveedor"></span>
+                    </div>
+                </div>
+                <!-- MENSAJES -->
+                <div id="ofertasResultado" class="alert d-none" role="alert"></div>
+                <!-- CONFIRMAR DESVINCULACIÓN -->
+                <div id="confirmarDesvinculacion" class="ofertas-confirmacion d-none mb-3">
+                    <div class="d-flex align-items-start gap-3">
+                        <i class="bi bi-exclamation-triangle fs-4"></i>
+                        <div class="flex-grow-1">
+                            <strong>¿Desvincular producto?</strong>
+                            <p id="desvincularDescripcion" class="small mt-2 mb-3"></p>
+                            <div class="d-flex justify-content-end gap-2">
+                                <button type="button" id="btnCancelarDesvinculacion" class="btn btn-cancelar-prov btn-sm">Cancelar</button>
+                                <button type="button" id="btnConfirmarDesvinculacion" class="btn btn-danger btn-sm"><i class="bi bi-link-45deg me-1"></i> Desvincular</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- FORMULARIO DE ASOCIACIÓN -->
+                <section class="ofertas-seccion mb-4">
+                    <h6 class="ofertas-titulo"><i class="bi bi-link-45deg"></i> Asociar nuevo producto</h6>
+                    <form id="formAsociarProducto">
+                        <fieldset id="camposAsociacion" disabled>
+                            <div class="mb-3">
+                                <label for="ofertaProducto" class="form-label fw-semibold small">Producto *</label>
+                                <select id="ofertaProducto" name="idProducto" class="form-select" required>
+                                    <option value="">Seleccione un producto</option>
+                                </select>
+                            </div>
+                            <div class="row g-3 align-items-end">
+                                <div class="col-12 col-md-6">
+                                    <label for="ofertaPrecio" class="form-label fw-semibold small">Precio de venta *</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">S/</span>
+                                        <input type="number" id="ofertaPrecio" name="precio" class="form-control" min="0.01" max="999999.99" step="0.01" placeholder="0.00" required>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <button type="submit" id="btnAsociarProducto" class="btn btn-registrar-proveedor w-100"><i class="bi bi-plus-circle me-2"></i> Asociar producto</button>
+                                </div>
+                            </div>
+                        </fieldset>
+                    </form>
+                    <p id="ofertasDisponibilidad" class="small text-muted mt-3 mb-0"></p>
+                </section>
+                <!-- PRODUCTOS ASOCIADOS -->
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="ofertas-titulo mb-0"><i class="bi bi-box-seam"></i> Productos asociados</h6>
+                    <small class="text-muted" id="ofertasTotalProductos"></small>
+                </div>
+                <!-- TABLA -->
+                <div class="table-responsive ofertas-tabla">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Precio</th>
+                                <th>Estado</th>
+                                 <th class="text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaOfertasAsociadas"></tbody>
+                    </table>
+                </div>
+                <!-- AVISO -->
+                <div class="ofertas-aviso mt-4">
+                    <i class="bi bi-info-circle"></i>
+                    <span>Las tallas y cantidades de stock se gestionan desde el módulo Inventario.</span>
+                </div>
+            </div>
+            <!-- PIE -->
+            <div class="modal-footer">
+                <button type="button" class="btn btn-cancelar-prov" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
 <!-- Scripts comunes del panel + JS de proveedores -->
 <div th:replace="~{layout-admin :: scriptsAdmin}"></div>
 <script th:src="@{/js/admin-proveedores.js}"></script>
-
+<script th:src="@{/js/admin-ofertas.js}"></script>
 </body>
 </html>

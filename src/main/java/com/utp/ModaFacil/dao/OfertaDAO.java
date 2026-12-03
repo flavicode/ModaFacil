@@ -11,6 +11,7 @@ import java.util.LinkedHashSet;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import com.utp.ModaFacil.model.OfertaAdmin;
 
 /**
  * Ofertas = producto + proveedor + precio.
@@ -188,6 +189,208 @@ public class OfertaDAO {
         } catch (EmptyResultDataAccessException e) {
             return 0;
         }
+    }
+
+    // LISTAR PRODUCTOS ASOCIADOS A UN PROVEEDOR
+    public List<OfertaAdmin> listarProductosAsociados(
+            Long idProveedor) {
+
+        String sql = """
+            SELECT
+                p.id_producto,
+                CONCAT('P', LPAD(p.id_producto,
+                    GREATEST(5, LENGTH(p.id_producto)), '0')) AS codigo,
+                p.nombre,
+                p.imagen,
+                c.nombre AS categoria,
+                o.precio,
+                p.activo
+            FROM ofertas o
+            INNER JOIN productos p
+                ON p.id_producto = o.id_producto
+            INNER JOIN categorias c
+                ON c.id_categoria = p.id_categoria
+            WHERE o.id_proveedor = ?
+            ORDER BY p.id_producto DESC
+            """;
+
+        return jdbc.query(sql, (rs, i) -> new OfertaAdmin(
+            rs.getLong("id_producto"),
+            rs.getString("codigo"),
+            rs.getString("nombre"),
+            rs.getString("imagen"),
+            rs.getString("categoria"),
+            rs.getBigDecimal("precio"),
+            rs.getBoolean("activo")
+        ), idProveedor);
+    }
+
+    // LISTAR PRODUCTOS DISPONIBLES PARA ASOCIAR
+    public List<OfertaAdmin> listarProductosDisponibles(
+            Long idProveedor) {
+
+        String sql = """
+            SELECT
+                p.id_producto,
+                CONCAT('P', LPAD(p.id_producto,
+                    GREATEST(5, LENGTH(p.id_producto)), '0')) AS codigo,
+                p.nombre,
+                p.imagen,
+                c.nombre AS categoria,
+                p.activo
+            FROM productos p
+            INNER JOIN categorias c
+                ON c.id_categoria = p.id_categoria
+            WHERE p.activo = TRUE
+            AND NOT EXISTS (
+                SELECT 1
+                FROM ofertas o
+                WHERE o.id_producto = p.id_producto
+                AND o.id_proveedor = ?
+            )
+            ORDER BY p.nombre ASC
+            """;
+
+        return jdbc.query(sql, (rs, i) -> new OfertaAdmin(
+            rs.getLong("id_producto"),
+            rs.getString("codigo"),
+            rs.getString("nombre"),
+            rs.getString("imagen"),
+            rs.getString("categoria"),
+            null,
+            rs.getBoolean("activo")
+        ), idProveedor);
+    }
+
+    // ASOCIAR PRODUCTO A UN PROVEEDOR
+    public boolean asociarProducto(
+            Long idProveedor,
+            Long idProducto,
+            BigDecimal precio) {
+
+        String sql = """
+            INSERT INTO ofertas (
+                id_producto,
+                id_proveedor,
+                precio
+            )
+            SELECT
+                p.id_producto,
+                pr.id_proveedor,
+                ?
+            FROM productos p
+            INNER JOIN proveedores pr
+                ON pr.id_proveedor = ?
+            WHERE p.id_producto = ?
+            AND p.activo = TRUE
+            AND pr.activo = TRUE
+            """;
+
+        int filasAfectadas = jdbc.update(
+            sql,
+            precio,
+            idProveedor,
+            idProducto
+        );
+        return filasAfectadas == 1;
+    }
+
+    // ACTUALIZAR PRECIO DE UNA OFERTA
+    public boolean actualizarPrecioAdmin(
+            Long idProveedor,
+            Long idProducto,
+            BigDecimal precio) {
+
+        String sql = """
+            UPDATE ofertas
+            SET precio = ?
+            WHERE id_proveedor = ?
+            AND id_producto = ?
+            """;
+
+        return jdbc.update(
+            sql,
+            precio,
+            idProveedor,
+            idProducto
+        ) == 1;
+    }
+
+    // VALIDAR DEPENDENCIAS DE UNA OFERTA
+    public boolean tieneDependenciasOferta(
+            Long idProveedor,
+            Long idProducto) {
+
+        String sql = """
+            SELECT (
+                EXISTS (
+                    SELECT 1
+                    FROM producto_tallas
+                    WHERE id_proveedor = ?
+                    AND id_producto = ?
+                )
+                OR EXISTS (
+                    SELECT 1
+                    FROM carrito_items
+                    WHERE id_proveedor = ?
+                    AND id_producto = ?
+                )
+                OR EXISTS (
+                    SELECT 1
+                    FROM detalle_ventas
+                    WHERE id_proveedor = ?
+                    AND id_producto = ?
+                )
+            )
+            """;
+
+        Boolean resultado = jdbc.queryForObject(
+            sql,
+            Boolean.class,
+            idProveedor, idProducto,
+            idProveedor, idProducto,
+            idProveedor, idProducto
+        );
+
+        return Boolean.TRUE.equals(resultado);
+    }
+
+    // DESVINCULAR PRODUCTO DEL PROVEEDOR
+    public boolean desvincularProducto(
+            Long idProveedor,
+            Long idProducto) {
+
+        String sql = """
+            DELETE FROM ofertas
+            WHERE id_proveedor = ?
+            AND id_producto = ?
+            AND NOT EXISTS (
+                SELECT 1
+                FROM producto_tallas
+                WHERE id_proveedor = ?
+                AND id_producto = ?
+            )
+            AND NOT EXISTS (
+                SELECT 1
+                FROM carrito_items
+                WHERE id_proveedor = ?
+                AND id_producto = ?
+            )
+            AND NOT EXISTS (
+                SELECT 1
+                FROM detalle_ventas
+                WHERE id_proveedor = ?
+                AND id_producto = ?
+            )
+            """;
+
+        return jdbc.update(
+            sql,
+            idProveedor, idProducto,
+            idProveedor, idProducto,
+            idProveedor, idProducto,
+            idProveedor, idProducto
+        ) == 1;
     }
 
 }

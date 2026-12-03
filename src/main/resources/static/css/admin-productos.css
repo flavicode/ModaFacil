@@ -762,4 +762,234 @@
     }
 }
 
+/* PAGINACIÓN DE PRODUCTOS */
+.productos-paginacion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 20px;
+    padding: 14px 0;
+}
 
+
+/* CONTADOR */
+.paginacion-contador {
+    color: #6c757d;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+
+/* CONTENEDOR DE BOTONES */
+.paginacion-botones {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+
+/* BOTONES DE PAGINACIÓN */
+.btn.btn-pagina {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    height: 38px;
+    background-color: #fffafa;
+    color: #8b292d;
+    border: 1px solid #ecdada;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.btn.btn-pagina:hover {
+    background-color: #f3dfe0;
+    border-color: #dcb7b9;
+    color: #8b292d;
+}
+
+
+/* PÁGINA SELECCIONADA */
+.btn.btn-pagina.pagina-activa {
+    background-color: #b6494e;
+    border-color: #b6494e;
+    color: #ffffff;
+    cursor: default;
+}
+
+
+/* SELECTOR DE CANTIDAD */
+.paginacion-cantidad {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.paginacion-cantidad label {
+    color: #6c757d;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.paginacion-cantidad .form-select {
+    width: 80px;
+    height: 38px;
+    background-color: #fffafa;
+    border: 1px solid #e2cdcd;
+    border-radius: 8px;
+    color: #8b292d;
+    font-size: 14px;
+}
+
+.paginacion-cantidad .form-select:focus {
+    border-color: #b6494e;
+    box-shadow: 0 0 0 3px rgba(182, 73, 78, 0.10);
+}
+
+
+/* RESPONSIVE */
+@media (max-width: 767.98px) {
+    .productos-paginacion {
+        flex-direction: column;
+        align-items: center;
+        gap: 15px;
+    }
+    .paginacion-botones {
+        justify-content: center;
+    }
+
+}
+
+/* ELIMINAR PRODUCTO */
+
+/* Botón de la tabla */
+.btn.btn-eliminar {
+    background-color: #fce8e8;
+    color: #b91c1c;
+    border: 1px solid transparent;
+}
+
+.btn.btn-eliminar:hover {
+    background-color: #dc3545;
+    border-color: #dc3545;
+    color: #ffffff;
+}
+
+
+/* MODAL */
+.eliminar-modal {
+    background-color: #ffffff;
+    border: none;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.20);
+}
+
+.eliminar-modal h4 {
+    color: #35191c;
+}
+
+
+/* ICONO PRINCIPAL */
+.eliminar-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 75px;
+    height: 75px;
+    background-color: #fce4e7;
+    color: #c62828;
+    border-radius: 50%;
+    font-size: 32px;
+}
+
+
+/* INFORMACIÓN DEL PRODUCTO */
+.eliminar-informacion {
+    background-color: #faf5f5;
+    border: 1px solid #eadadb;
+    border-radius: 10px;
+    padding: 18px;
+}
+
+.eliminar-informacion strong {
+    font-size: 17px;
+    color: #35191c;
+}
+
+
+/* ADVERTENCIA */
+.eliminar-advertencia {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    background-color: #fff5f5;
+    border: 1px solid #f1d2d2;
+    border-radius: 8px;
+
+    padding: 12px;
+    font-size: 13px;
+    color: #8b292d;
+}
+
+.eliminar-advertencia i {
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+
+/* PIE DEL MODAL */
+.eliminar-footer {
+    padding: 18px 24px;
+    border-top: 1px solid #eee;
+    gap: 10px;
+}
+
+
+/* CONFIRMAR ELIMINACIÓN */
+.btn.btn-confirmar-eliminacion {
+    background-color: #dc3545;
+    border: 1px solid #dc3545;
+    color: #ffffff;
+
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-weight: 600;
+
+    transition: all 0.2s ease;
+}
+
+.btn.btn-confirmar-eliminacion:hover {
+    background-color: #bb2d3b;
+    border-color: #bb2d3b;
+    color: #ffffff;
+}
+
+.btn.btn-confirmar-eliminacion:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+
+/* RESPONSIVE */
+@media (max-width: 480px) {
+
+    .eliminar-footer {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .eliminar-footer .btn {
+        width: 100%;
+        margin: 0;
+    }
+
+}
