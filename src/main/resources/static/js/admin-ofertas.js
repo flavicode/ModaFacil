@@ -133,7 +133,7 @@ document.addEventListener("DOMContentLoaded", () => {
             ? "Activo"
             : "Inactivo";
     }
-    //--------------------------------------------
+    //---------------------
     //Ultima modificacion
     // CREAR BOTÓN DE ACCIÓN
     function crearBotonOferta(icono, titulo, claseExtra = "") {
@@ -158,7 +158,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return boton;
     }
 
-
+    // MOSTRAR PRODUCTOS ASOCIADOS
     // MOSTRAR PRODUCTOS ASOCIADOS
     function mostrarProductosAsociados(productos) {
 
@@ -278,51 +278,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         });
     }
-
-        // Generar filas
-        productos.forEach(producto => {
-
-            const fila = tabla.insertRow();
-
-            // PRODUCTO
-            const celdaProducto = fila.insertCell();
-
-            const nombre = document.createElement("strong");
-            nombre.textContent = producto.nombre;
-
-            const detalle = document.createElement("div");
-            detalle.className = "small text-muted";
-
-            detalle.textContent =
-                producto.codigo + " · " + producto.categoria;
-
-            celdaProducto.append(nombre, detalle);
-
-            // PRECIO
-            const celdaPrecio = fila.insertCell();
-
-            celdaPrecio.className = "ofertas-precio";
-            celdaPrecio.textContent =
-                formatearPrecio(producto.precio);
-
-            // ESTADO
-            const celdaEstado = fila.insertCell();
-
-            const badge = document.createElement("span");
-
-            badge.className = producto.activo
-                ? "badge-estado-prov badge-prov-activo"
-                : "badge-estado-prov badge-prov-inactivo";
-
-            badge.textContent = producto.activo
-                ? "Activo"
-                : "Inactivo";
-
-            celdaEstado.appendChild(badge);
-
-        });
-    }
-
 
     // CARGAR SELECTOR DE PRODUCTOS
     function mostrarProductosDisponibles(
@@ -455,6 +410,9 @@ document.addEventListener("DOMContentLoaded", () => {
         formulario.reset();
         limpiarMensaje();
 
+        cancelarDesvinculacion();
+        filaEditandoPrecio = null;
+
         tabla.replaceChildren();
         selectProducto.replaceChildren();
 
@@ -481,10 +439,10 @@ document.addEventListener("DOMContentLoaded", () => {
         event.preventDefault();
 
         if (procesando ||
+            filaEditandoPrecio ||
             !urlAsociar ||
             campos.disabled ||
             !formulario.reportValidity()) {
-
             return;
         }
 
@@ -507,7 +465,7 @@ document.addEventListener("DOMContentLoaded", () => {
         let necesitaRecarga = false;
 
         try {
-
+            cancelarDesvinculacion();
             const respuesta = await fetch(urlAsociar, {
 
                 method: "POST",
@@ -614,5 +572,299 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
     });
+
+    // EJECUTAR OPERACIÓN SOBRE UNA OFERTA
+    async function ejecutarOperacionOferta(url, datos = null) {
+
+        if (procesando) {
+            return false;
+        }
+
+        limpiarMensaje();
+
+        const estadoCamposAnterior = campos.disabled;
+
+        procesando = true;
+        campos.disabled = true;
+
+        let operacionExitosa = false;
+
+        // Deshabilitar botones mientras se procesa
+        tabla.querySelectorAll("button").forEach(boton => {
+            boton.disabled = true;
+        });
+
+        btnCancelarDesvinculacion.disabled = true;
+        btnConfirmarDesvinculacion.disabled = true;
+
+        try {
+
+            const opciones = {
+                method: "POST"
+            };
+
+            if (datos !== null) {
+
+                opciones.headers = {
+                    "Content-Type":
+                        "application/x-www-form-urlencoded"
+                };
+
+                opciones.body = datos;
+            }
+
+            const respuesta = await fetch(url, opciones);
+
+            const resultadoOperacion =
+                await procesarRespuesta(respuesta);
+
+            operacionExitosa = true;
+            huboCambios = true;
+
+            cancelarDesvinculacion();
+
+            // Actualizar tabla, contador y selector
+            const actualizado = await cargarOfertas();
+
+            if (actualizado) {
+
+                mostrarMensaje(
+                    resultadoOperacion.mensaje,
+                    true
+                );
+
+            } else {
+
+                mostrarMensaje(
+                    "La operación fue exitosa, pero no se "
+                    + "pudo actualizar el listado. Cierra "
+                    + "y vuelve a abrir el modal."
+                );
+
+            }
+
+            return true;
+
+        } catch (error) {
+
+            mostrarMensaje(error.message);
+
+            console.error(
+                "Error al procesar la oferta:",
+                error
+            );
+
+            return false;
+
+        } finally {
+
+            procesando = false;
+
+            if (!operacionExitosa) {
+
+                campos.disabled = estadoCamposAnterior;
+
+            }
+
+            tabla.querySelectorAll("button").forEach(boton => {
+                boton.disabled = false;
+            });
+
+            btnCancelarDesvinculacion.disabled = false;
+            btnConfirmarDesvinculacion.disabled = false;
+
+        }
+    }
+
+    // EDITAR PRECIO DIRECTAMENTE EN LA TABLA
+    function editarPrecioOferta(
+        producto,
+        fila,
+        celdaPrecio,
+        acciones
+    ) {
+
+        if (procesando || filaEditandoPrecio) {
+            return;
+        }
+
+        cancelarDesvinculacion();
+        limpiarMensaje();
+
+        filaEditandoPrecio = fila;
+
+        // Conservar botones originales
+        const botonesOriginales =
+            Array.from(acciones.children);
+
+        // Conservar estado del formulario de asociación
+        const estadoCamposAnterior = campos.disabled;
+
+        campos.disabled = true;
+
+        // Crear input de precio
+        const input = document.createElement("input");
+
+        input.type = "number";
+        input.min = "0.01";
+        input.max = "999999.99";
+        input.step = "0.01";
+        input.required = true;
+
+        input.value =
+            Number(producto.precio).toFixed(2);
+
+        input.className =
+            "form-control oferta-input-precio";
+
+        input.setAttribute(
+            "aria-label",
+            "Nuevo precio de " + producto.nombre
+        );
+
+        celdaPrecio.replaceChildren(input);
+
+        // BOTÓN GUARDAR
+        const btnGuardar = crearBotonOferta(
+            "bi-check-lg",
+            "Guardar precio",
+            "btn-oferta-guardar"
+        );
+
+        // BOTÓN CANCELAR
+        const btnCancelar = crearBotonOferta(
+            "bi-x-lg",
+            "Cancelar edición"
+        );
+
+        acciones.replaceChildren(
+            btnGuardar,
+            btnCancelar
+        );
+
+        // CANCELAR EDICIÓN
+        function cancelarEdicion() {
+
+            if (procesando) {
+                return;
+            }
+
+            celdaPrecio.textContent =
+                formatearPrecio(producto.precio);
+
+            acciones.replaceChildren(
+                ...botonesOriginales
+            );
+
+            filaEditandoPrecio = null;
+
+            campos.disabled = estadoCamposAnterior;
+
+        }
+
+        btnCancelar.addEventListener(
+            "click",
+            cancelarEdicion
+        );
+
+        // GUARDAR PRECIO
+        btnGuardar.addEventListener("click", async () => {
+
+            if (procesando || !input.reportValidity()) {
+                return;
+            }
+
+            const datos = new URLSearchParams({
+                precio: input.value
+            });
+
+            const url =
+                `${urlConsulta}/${encodeURIComponent(producto.idProducto)}/precio`;
+
+            input.disabled = true;
+
+            const guardado =
+                await ejecutarOperacionOferta(url, datos);
+
+            if (!guardado) {
+
+                input.disabled = false;
+                input.focus();
+
+            }
+
+        });
+
+        // PERMITIR GUARDAR CON ENTER O CANCELAR CON ESC
+        input.addEventListener("keydown", event => {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                btnGuardar.click();
+            }
+            if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                cancelarEdicion();
+            }
+        });
+        input.focus();
+        input.select();
+    }
+
+    // SOLICITAR CONFIRMACIÓN
+    function solicitarDesvinculacion(producto) {
+        if (procesando || filaEditandoPrecio) {
+            return;
+        }
+        limpiarMensaje();
+        productoDesvincular = producto;
+        descripcionDesvinculacion.textContent =
+            "¿Deseas desvincular el producto "
+            + producto.codigo + " - "
+            + producto.nombre
+            + " de este proveedor? "
+            + "El producto no será eliminado del catálogo "
+            + "administrativo.";
+        confirmarDesvinculacion.classList.remove("d-none");
+        confirmarDesvinculacion.scrollIntoView({
+            behavior: "smooth",
+            block: "nearest"
+        });
+    }
+
+    // CANCELAR DESVINCULACIÓN
+    function cancelarDesvinculacion() {
+        productoDesvincular = null;
+        confirmarDesvinculacion.classList.add("d-none");
+        descripcionDesvinculacion.textContent = "";
+    }
+
+    // EVENTO CANCELAR
+    btnCancelarDesvinculacion.addEventListener(
+        "click",
+        () => {
+            if (!procesando) {
+
+                cancelarDesvinculacion();
+            }
+
+        }
+    );
+
+    // EVENTO CONFIRMAR DESVINCULACIÓN
+    btnConfirmarDesvinculacion.addEventListener(
+        "click",
+        async () => {
+            if (procesando ||
+                !productoDesvincular ||
+                !urlConsulta) {
+                return;
+            }
+            const url =
+                `${urlConsulta}/${encodeURIComponent(productoDesvincular.idProducto)}/desvincular`;
+            await ejecutarOperacionOferta(url);
+
+        }
+    );
 
 });
