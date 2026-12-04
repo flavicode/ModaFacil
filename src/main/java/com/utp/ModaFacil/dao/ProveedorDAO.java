@@ -20,24 +20,30 @@ public class ProveedorDAO {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    public List<Proveedor> listarProveedores(String busqueda, String estado) {
+    public List<Proveedor> listarProveedores(String busqueda) {
+
         StringBuilder sql = new StringBuilder("""
             SELECT p.id_proveedor,
                    p.nombre,
                    p.ruc,
                    p.contacto,
                    p.telefono,
+                   p.imagen,
                    p.activo,
                    COUNT(DISTINCT o.id_producto) AS productos_asociados
             FROM proveedores p
-            LEFT JOIN ofertas o ON o.id_proveedor = p.id_proveedor
+            LEFT JOIN ofertas o 
+                ON o.id_proveedor = p.id_proveedor
             WHERE 1=1
             """);
 
         List<Object> params = new ArrayList<>();
 
         if (busqueda != null && !busqueda.isBlank()) {
-            String like = "%" + busqueda.trim().toLowerCase() + "%";
+
+            String like = "%" 
+                + busqueda.trim().toLowerCase() + "%";
+
             sql.append("""
                 AND (
                     LOWER(p.nombre) LIKE ?
@@ -45,95 +51,138 @@ public class ProveedorDAO {
                     OR LOWER(COALESCE(p.contacto, '')) LIKE ?
                 )
                 """);
-            params.add(like);
-            params.add(like);
-            params.add(like);
-        }
 
-        if ("activo".equalsIgnoreCase(estado)) {
-            sql.append(" AND p.activo = TRUE ");
-        } else if ("inactivo".equalsIgnoreCase(estado)) {
-            sql.append(" AND p.activo = FALSE ");
+            params.add(like);
+            params.add(like);
+            params.add(like);
         }
+        
 
         sql.append("""
-            GROUP BY p.id_proveedor, p.nombre, p.ruc, p.contacto, p.telefono, p.activo
+            GROUP BY p.id_proveedor,
+                     p.nombre,
+                     p.ruc,
+                     p.contacto,
+                     p.telefono,
+                     p.imagen,
+                     p.activo
             ORDER BY p.id_proveedor ASC
             """);
 
-        return jdbcTemplate.query(sql.toString(), (rs, rowNum) -> mapProveedor(rs), params.toArray());
+        return jdbcTemplate.query(
+            sql.toString(),
+            (rs, rowNum) -> mapProveedor(rs),
+            params.toArray()
+        );
     }
 
     public Optional<Proveedor> buscarPorId(Long idProveedor) {
+
         String sql = """
             SELECT p.id_proveedor,
                    p.nombre,
                    p.ruc,
                    p.contacto,
                    p.telefono,
+                   p.imagen,
                    p.activo,
                    COUNT(DISTINCT o.id_producto) AS productos_asociados
             FROM proveedores p
-            LEFT JOIN ofertas o ON o.id_proveedor = p.id_proveedor
+            LEFT JOIN ofertas o 
+                ON o.id_proveedor = p.id_proveedor
             WHERE p.id_proveedor = ?
-            GROUP BY p.id_proveedor, p.nombre, p.ruc, p.contacto, p.telefono, p.activo
+            GROUP BY p.id_proveedor,
+                     p.nombre,
+                     p.ruc,
+                     p.contacto,
+                     p.telefono,
+                     p.imagen,
+                     p.activo
             """;
 
-        List<Proveedor> lista = jdbcTemplate.query(sql, (rs, rowNum) -> mapProveedor(rs), idProveedor);
+        List<Proveedor> lista = jdbcTemplate.query(
+            sql,
+            (rs, rowNum) -> mapProveedor(rs),
+            idProveedor
+        );
+
         return lista.stream().findFirst();
     }
 
     public int registrar(Proveedor proveedor) {
+
         String sql = """
-            INSERT INTO proveedores (nombre, ruc, contacto, telefono, activo)
+            INSERT INTO proveedores (
+                nombre,
+                ruc,
+                contacto,
+                telefono,
+                imagen
+            )
             VALUES (?, ?, ?, ?, ?)
             """;
+
         return jdbcTemplate.update(
             sql,
             proveedor.getNombre(),
             proveedor.getRuc(),
             proveedor.getContacto(),
             proveedor.getTelefono(),
-            proveedor.isActivo()
+            proveedor.getImagen()
         );
     }
 
     public int actualizar(Proveedor proveedor) {
+
         String sql = """
             UPDATE proveedores
-            SET nombre = ?, ruc = ?, contacto = ?, telefono = ?, activo = ?
+            SET nombre = ?,
+                ruc = ?,
+                contacto = ?,
+                telefono = ?,
+                imagen = ?
             WHERE id_proveedor = ?
             """;
+
         return jdbcTemplate.update(
             sql,
             proveedor.getNombre(),
             proveedor.getRuc(),
             proveedor.getContacto(),
             proveedor.getTelefono(),
-            proveedor.isActivo(),
+            proveedor.getImagen(),
             proveedor.getIdProveedor()
         );
     }
-
-    public int actualizarEstado(Long idProveedor, boolean activo) {
-        String sql = "UPDATE proveedores SET activo = ? WHERE id_proveedor = ?";
-        return jdbcTemplate.update(sql, activo, idProveedor);
-    }
+    
 
     public int eliminar(Long idProveedor) {
-        String sql = "DELETE FROM proveedores WHERE id_proveedor = ?";
+
+        String sql = """
+            DELETE FROM proveedores
+            WHERE id_proveedor = ?
+            """;
+
         return jdbcTemplate.update(sql, idProveedor);
     }
 
-    private Proveedor mapProveedor(ResultSet rs) throws SQLException {
+    private Proveedor mapProveedor(ResultSet rs)
+            throws SQLException {
+
         Proveedor p = new Proveedor();
+
         p.setIdProveedor(rs.getLong("id_proveedor"));
         p.setNombre(rs.getString("nombre"));
         p.setRuc(rs.getString("ruc"));
         p.setContacto(rs.getString("contacto"));
         p.setTelefono(rs.getString("telefono"));
+        p.setImagen(rs.getString("imagen"));
         p.setActivo(rs.getBoolean("activo"));
-        p.setProductosAsociados(rs.getInt("productos_asociados"));
+
+        p.setProductosAsociados(
+            rs.getInt("productos_asociados")
+        );
+
         return p;
     }
 }

@@ -3,14 +3,15 @@ package com.utp.ModaFacil.dao;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.LinkedHashSet;
 
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+
 import com.utp.ModaFacil.model.OfertaAdmin;
 
 /**
@@ -283,7 +284,6 @@ public class OfertaDAO {
                 ON pr.id_proveedor = ?
             WHERE p.id_producto = ?
             AND p.activo = TRUE
-            AND pr.activo = TRUE
             """;
 
         int filasAfectadas = jdbc.update(
@@ -292,6 +292,7 @@ public class OfertaDAO {
             idProveedor,
             idProducto
         );
+
         return filasAfectadas == 1;
     }
 

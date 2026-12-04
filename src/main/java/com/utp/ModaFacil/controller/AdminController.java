@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -19,6 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.utp.ModaFacil.dao.InventarioDAO;
+import com.utp.ModaFacil.model.PaginaProductosAdmin;
 import com.utp.ModaFacil.model.ProductoDetalleAdmin;
 import com.utp.ModaFacil.model.ProductoEditarAdmin;
 import com.utp.ModaFacil.model.ProductoInventario;
@@ -26,13 +29,16 @@ import com.utp.ModaFacil.model.ProductoRegistrarAdmin;
 import com.utp.ModaFacil.model.Usuario;
 import com.utp.ModaFacil.service.ImagenProductoService;
 import com.utp.ModaFacil.service.ProductoAdminService;
-import com.utp.ModaFacil.model.PaginaProductosAdmin;
 
 import jakarta.servlet.http.HttpSession;
 
 @Controller
 @RequestMapping("/admin")
 public class AdminController {
+   
+    private static final Logger log =
+        LoggerFactory.getLogger(AdminController.class);
+
     private final ProductoAdminService productoAdminService;
     private final InventarioDAO inventarioDAO;
     private final ImagenProductoService imagenProductoService;
@@ -240,7 +246,7 @@ public class AdminController {
 
             } catch (IOException e) {
 
-                e.printStackTrace();
+                log.error("Error al almacenar la imagen del producto.", e);
 
                 return ResponseEntity.status(500).body(
                     Map.of(
@@ -251,7 +257,7 @@ public class AdminController {
 
             } catch (DataAccessException e) {
 
-                e.printStackTrace();
+                log.error("Error al actualizar el producto en la base de datos.", e);
 
                 return ResponseEntity.status(500).body(
                     Map.of(
@@ -342,7 +348,7 @@ public class AdminController {
 
             } catch (IOException e) {
 
-                e.printStackTrace();
+                log.error("Error al actualizar el producto en la base de datos.", e);
 
                 return ResponseEntity.status(500).body(
                     Map.of(
@@ -353,7 +359,7 @@ public class AdminController {
 
             } catch (DataAccessException e) {
 
-                e.printStackTrace();
+                log.error("Error al registrar el producto en la base de datos.", e);
 
                 return ResponseEntity.status(500).body(
                     Map.of(
@@ -396,7 +402,7 @@ public class AdminController {
             } catch (org.springframework.dao.DataIntegrityViolationException e) {
                 return ResponseEntity.status(409).body(Map.of("ok", false, "mensaje", "El producto tiene registros asociados y no puede eliminarse."));
             } catch (DataAccessException e) {
-                e.printStackTrace();
+                log.error("Error al eliminar el producto de la base de datos.", e);
                 return ResponseEntity.status(500).body(Map.of("ok", false, "mensaje", "Ocurrió un error al eliminar el producto."));
             }
         }
@@ -434,7 +440,7 @@ public class AdminController {
         return "admin/inventario";
     }
 
-/*Modifique Thirsa*/
+
     @PostMapping("/inventario/actualizar")
     public String actualizarStock(
             @RequestParam("productoId") Long productoId,
@@ -473,7 +479,7 @@ public class AdminController {
 
         } catch (DataAccessException e) {
 
-            e.printStackTrace();
+            log.error("Error al actualizar el stock del inventario.", e);
 
             redirectAttributes.addFlashAttribute(
                 "mensajeError",

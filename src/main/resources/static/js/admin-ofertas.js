@@ -121,19 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("ofertasRucProveedor")
             .textContent = "RUC: " + (proveedor.ruc ?? "-");
 
-        const estado = document.getElementById(
-            "ofertasEstadoProveedor"
-        );
-
-        estado.className = proveedor.activo
-            ? "badge-estado-prov badge-prov-activo"
-            : "badge-estado-prov badge-prov-inactivo";
-
-        estado.textContent = proveedor.activo
-            ? "Activo"
-            : "Inactivo";
     }
-    //---------------------
     //Ultima modificacion
     // CREAR BOTÓN DE ACCIÓN
     function crearBotonOferta(icono, titulo, claseExtra = "") {
@@ -159,7 +147,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // MOSTRAR PRODUCTOS ASOCIADOS
-    // MOSTRAR PRODUCTOS ASOCIADOS
     function mostrarProductosAsociados(productos) {
 
         tabla.replaceChildren();
@@ -183,7 +170,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const fila = tabla.insertRow();
             const celda = fila.insertCell();
 
-            celda.colSpan = 4;
+            celda.colSpan = 3;
             celda.className = "text-center text-muted py-4";
 
             celda.textContent =
@@ -219,21 +206,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
             celdaPrecio.textContent =
                 formatearPrecio(producto.precio);
-
-            // ESTADO
-            const celdaEstado = fila.insertCell();
-
-            const badge = document.createElement("span");
-
-            badge.className = producto.activo
-                ? "badge-estado-prov badge-prov-activo"
-                : "badge-estado-prov badge-prov-inactivo";
-
-            badge.textContent = producto.activo
-                ? "Activo"
-                : "Inactivo";
-
-            celdaEstado.appendChild(badge);
 
             // ACCIONES
             const celdaAcciones = fila.insertCell();
@@ -280,47 +252,25 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // CARGAR SELECTOR DE PRODUCTOS
-    function mostrarProductosDisponibles(
-        productos,
-        proveedorActivo
-    ) {
-
+    function mostrarProductosDisponibles(productos) {
         selectProducto.replaceChildren();
-
         selectProducto.add(
             new Option("Seleccione un producto", "")
         );
-
         productos.forEach(producto => {
-
             const texto =
                 producto.codigo + " - " + producto.nombre;
-
             selectProducto.add(
                 new Option(texto, producto.idProducto)
             );
-
         });
-
-        campos.disabled =
-            !proveedorActivo || productos.length === 0;
-
-        if (!proveedorActivo) {
-
-            disponibilidad.textContent =
-                "El proveedor está inactivo. "
-                + "Actívalo para asociar nuevos productos.";
-
-        } else if (productos.length === 0) {
-
+        campos.disabled = productos.length === 0;
+        if (productos.length === 0) {
             disponibilidad.textContent =
                 "No existen productos disponibles para asociar.";
-
         } else {
-
             disponibilidad.textContent =
                 productos.length + " productos disponibles.";
-
         }
     }
 
@@ -360,10 +310,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             mostrarProductosAsociados(datos.asociados);
 
-            mostrarProductosDisponibles(
-                datos.disponibles,
-                datos.proveedor.activo
-            );
+            mostrarProductosDisponibles(datos.disponibles);
 
             return true;
 
@@ -420,9 +367,6 @@ document.addEventListener("DOMContentLoaded", () => {
             .textContent = boton.dataset.nombre;
 
         document.getElementById("ofertasRucProveedor")
-            .textContent = "";
-
-        document.getElementById("ofertasEstadoProveedor")
             .textContent = "";
 
         document.getElementById("ofertasTotalProductos")

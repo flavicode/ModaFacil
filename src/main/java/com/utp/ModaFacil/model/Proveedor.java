@@ -1,26 +1,15 @@
 package com.utp.ModaFacil.model;
 
 public class Proveedor {
+
     private Long idProveedor;
     private String nombre;
     private String ruc;
     private String contacto;
     private String telefono;
-    private boolean activo;
+    private String imagen;
     private int productosAsociados;
-
-    public Proveedor() {
-    }
-
-    public Proveedor(Long idProveedor, String nombre, String ruc, String contacto, String telefono, boolean activo, int productosAsociados) {
-        this.idProveedor = idProveedor;
-        this.nombre = nombre;
-        this.ruc = ruc;
-        this.contacto = contacto;
-        this.telefono = telefono;
-        this.activo = activo;
-        this.productosAsociados = productosAsociados;
-    }
+    private boolean activo = true; 
 
     public Long getIdProveedor() {
         return idProveedor;
@@ -62,12 +51,12 @@ public class Proveedor {
         this.telefono = telefono;
     }
 
-    public boolean isActivo() {
-        return activo;
+    public String getImagen() {
+        return imagen;
     }
 
-    public void setActivo(boolean activo) {
-        this.activo = activo;
+    public void setImagen(String imagen) {
+        this.imagen = imagen;
     }
 
     public int getProductosAsociados() {
@@ -76,5 +65,13 @@ public class Proveedor {
 
     public void setProductosAsociados(int productosAsociados) {
         this.productosAsociados = productosAsociados;
+    }
+
+    public boolean isActivo() {
+        return activo;
+    }
+
+    public void setActivo(boolean activo) { 
+        this.activo = activo;
     }
 }

@@ -22,6 +22,7 @@ CREATE TABLE proveedores (
     ruc           VARCHAR(11)  NULL UNIQUE,
     contacto      VARCHAR(100) NULL,
     telefono      VARCHAR(20)  NULL,
+    imagen        VARCHAR(120) NULL,
     activo        BOOLEAN NOT NULL DEFAULT TRUE
 );
 

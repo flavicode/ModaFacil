@@ -109,13 +109,21 @@
                                         </div>
                                     </div>
                                 </td>
-                                <!-- Columna 3: Nombre del proveedor + píldoras de tallas -->
+                                <!-- Columna 3: Proveedores y tallas -->
                                 <td>
+                                    <!-- Producto sin proveedores -->
+                                    <span th:if="${#lists.isEmpty(prod.proveedores)}" class="inventario-sin-proveedor">
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        Sin proveedores asociados
+                                    </span>
                                     <div class="d-flex flex-column gap-2">
                                         <div th:each="imp : ${prod.proveedores}" class="proveedor-row">
-                                            <span class="proveedor-nombre" th:text="${imp.nombreProveedor}">Proveedor 1</span>
+                                            <span class="proveedor-nombre" th:text="${imp.nombreProveedor}"></span>
+                                            <!-- Proveedor sin tallas -->
+                                            <span th:if="${#lists.isEmpty(imp.tallas)}" class="inventario-sin-tallas">Sin tallas registradas</span>
+                                            <!-- Tallas registradas -->
                                             <div class="d-flex flex-nowrap align-items-center">
-                                                <span th:each="t : ${imp.tallas}" class="talla-pill" th:classappend="${t.stock == 0} ? 'agotado'" th:text="${t.talla + ': ' + t.stock}">S: 8</span>
+                                                <span th:each="t : ${imp.tallas}" class="talla-pill" th:classappend="${t.stock == 0} ? 'agotado'" th:text="${t.talla + ': ' + t.stock}"></span>
                                             </div>
                                         </div>
                                     </div>
@@ -132,12 +140,35 @@
                                     <span th:if="${prod.stockTotal == 0}" class="badge-estado badge-agotado">Agotado</span>
                                 </td>
                                 <td class="text-center text-nowrap">
+                                    <!-- DATOS DE PROVEEDORES Y TALLAS -->
                                     <div class="d-none datos-tallas-producto">
-                                        <th:block th:each="imp : ${prod.proveedores}">
-                                            <span th:each="t : ${imp.tallas}" th:data-id-proveedor="${imp.idProveedor}" th:data-proveedor="${imp.nombreProveedor}" th:data-talla="${t.talla}" th:data-stock="${t.stock}"></span>
-                                        </th:block>
+                                        <div th:each="imp : ${prod.proveedores}"
+                                            class="datos-proveedor"
+                                            th:data-id-proveedor="${imp.idProveedor}"
+                                            th:data-proveedor="${imp.nombreProveedor}">
+                                            <span th:each="t : ${imp.tallas}"
+                                                class="datos-talla"
+                                                th:data-talla="${t.talla}"
+                                                th:data-stock="${t.stock}">
+                                            </span>
+                                        </div>
                                     </div>
-                                    <button type="button" class="btn-actualizar-stock" th:data-id="${prod.id}" th:data-nombre="${prod.nombre}" th:data-codigo="${prod.codigo}" th:data-categoria="${prod.categoria}" th:data-imagen="${prod.imagen}" th:data-total="${prod.stockTotal}" th:disabled="${#lists.isEmpty(prod.proveedores) or #lists.isEmpty(prod.proveedores[0].tallas)}" onclick="abrirModalStock(this)"><i class="bi bi-pencil"></i> Actualizar stock</button>
+                                    <button type="button"
+                                        class="btn-actualizar-stock"
+                                        th:data-id="${prod.id}"
+                                        th:data-nombre="${prod.nombre}"
+                                        th:data-codigo="${prod.codigo}"
+                                        th:data-categoria="${prod.categoria}"
+                                        th:data-imagen="${prod.imagen}"
+                                        th:data-total="${prod.stockTotal}"
+                                        th:disabled="${#lists.isEmpty(prod.proveedores)}"
+                                        onclick="abrirModalStock(this)">
+                                    <i class="bi bi-pencil"></i>
+                                    <span th:text="${prod.stockTotal == 0}
+                                                ? 'Gestionar stock'
+                                                : 'Actualizar stock'">
+                                    </span>
+                                </button>
                                 </td>
                             </tr>
                         </tbody>
@@ -162,7 +193,7 @@
     <div class="modal fade" id="modalActualizarStock" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-matriz-dialog modal-fullscreen-sm-down">
             <div class="modal-content modal-stock-content shadow">
-                <form th:action="@{/admin/inventario/actualizar}" method="post">
+                <form id="formActualizarStock" th:action="@{/admin/inventario/actualizar}" method="post">
                     <input type="hidden" name="productoId" id="modalProductoId">
                     <!-- Contenedor donde se inyectan los inputs hidden para el POST -->
                     <div id="modalInputsOcultos" class="d-none"></div>
@@ -197,12 +228,50 @@
                                 </div>
                             </div>
                         </div>
+                        <!-- AGREGAR NUEVA TALLA -->
+                        <div class="inventario-agregar-talla mb-3">
+                            <h6 class="inventario-titulo-talla"><i class="bi bi-plus-circle me-2"></i> Agregar nueva talla</h6>
+                            <div class="row g-3 align-items-end">
+                                <!-- PROVEEDOR -->
+                                <div class="col-12 col-md-4">
+                                    <label for="nuevoProveedorStock" class="form-label small fw-semibold">Proveedor</label>
+                                    <select id="nuevoProveedorStock" class="form-select">
+                                        <option value="">Seleccione un proveedor</option>
+                                    </select>
+                                </div>
+                                <!-- TALLA -->
+                                <div class="col-6 col-md-3">
+                                    <label for="nuevaTallaStock" class="form-label small fw-semibold">Talla</label>
+                                    <select id="nuevaTallaStock" class="form-select">
+                                        <option value="">Seleccione</option>
+                                    </select>
+                                </div>
+                                <!-- STOCK INICIAL -->
+                                <div class="col-6 col-md-2">
+                                    <label for="nuevoStockInicial" class="form-label small fw-semibold">Stock inicial</label>
+                                    <input type="number" id="nuevoStockInicial" class="form-control" min="0" max="2147483647" step="1" value="0">
+                                </div>
+                                <!-- BOTÓN -->
+                                <div class="col-12 col-md-3">
+                                    <button type="button" id="btnAgregarTalla" class="btn btn-agregar-talla w-100"><i class="bi bi-plus-lg me-1"></i>Agregar talla</button>
+                                </div>
+                            </div>
+                            <div id="mensajeNuevaTalla" class="small mt-2 d-none" role="status"></div>
+                        </div>
+
                         <!-- Tabla Matricial: Proveedores en filas, Tallas en columnas -->
                         <div class="table-responsive">
                             <table class="table table-matriz-stock text-center align-middle mb-0">
                                 <thead id="modalMatrizHead"></thead>
                                 <tbody id="modalMatrizBody"></tbody>
                             </table>
+                        </div>
+                        <!-- NUEVO STOCK TOTAL -->
+                        <div class="nuevo-total-bar mt-3">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <span class="fw-semibold small">Nuevo stock total:</span>
+                                <strong id="modalNuevoStockTexto">0 unidades</strong>
+                            </div>
                         </div>
                     </div>
                     <!-- Pie del Modal -->
@@ -213,7 +282,7 @@
                         </div>
                         <div class="d-flex align-items-center gap-2">
                             <button type="button" class="btn btn-modal-cancelar" data-bs-dismiss="modal">Cancelar</button>
-                            <button type="submit" class="btn btn-modal-guardar"><i class="bi bi-check2 me-1"></i> Guardar cambios</button>
+                            <button type="submit" id="btnGuardarStock" class="btn btn-modal-guardar"><i class="bi bi-check2 me-1"></i> Guardar cambios</button>
                         </div>
                     </div>
                 </form>

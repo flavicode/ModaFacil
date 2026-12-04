@@ -1,149 +1,750 @@
 let modalStockInstance = null;
 
-            function abrirModalStock(btn) {
-                const id = btn.getAttribute('data-id');
-                const nombre = btn.getAttribute('data-nombre');
-                const codigo = btn.getAttribute('data-codigo');
-                const categoria = btn.getAttribute('data-categoria');
-                const imagen = btn.getAttribute('data-imagen');
-                const totalActual = btn.getAttribute('data-total');
+let proveedoresInventario = new Map();
 
-                document.getElementById('modalProductoId').value = id;
-                document.getElementById('modalProductoNombre').textContent = nombre;
-                document.getElementById('modalProductoCodigo').textContent = codigo;
-                document.getElementById('modalProductoCategoria').textContent = categoria;
-                document.getElementById('modalStockActualTexto').textContent = totalActual + ' unidades';
+let stockOriginal = new Map();
 
-                const imgEl = document.getElementById('modalProductoImg');
-                imgEl.src = imagen;
-                imgEl.onerror = function() {
-                    this.src = 'https://placehold.co/132x132/f4f4f4/c0a0a0?text=Prenda';
-                };
+const STOCK_MAXIMO = 2147483647;
 
-                const spansTallas = btn.parentElement.querySelectorAll('.datos-tallas-producto span');
-                const thead = document.getElementById('modalMatrizHead');
-                const tbody = document.getElementById('modalMatrizBody');
-                const hiddenContainer = document.getElementById('modalInputsOcultos');
+const TALLAS_DISPONIBLES = [
+    "XS", "S", "M", "L", "XL", "XXL",
+    "24", "26", "28", "30", "32",
+    "34", "36", "38", "40", "42",
+    "44", "46", "48"
+];
 
-                thead.innerHTML = '';
-                tbody.innerHTML = '';
-                hiddenContainer.innerHTML = '';
 
-                // Agrupar datos por proveedor manteniendo el orden y recolectar tallas únicas
-                const proveedoresMap = new Map();
-                const tallasSet = new Set();
+// ABRIR MODAL DE INVENTARIO
+function abrirModalStock(btn) {
 
-                spansTallas.forEach(span => {
-                    const idProveedor = span.getAttribute('data-id-proveedor');
-                    const proveedor = span.getAttribute('data-proveedor');
-                    const talla = span.getAttribute('data-talla');
-                    const stock = parseInt(span.getAttribute('data-stock'), 10) || 0;
+    const id = btn.dataset.id;
 
-                    tallasSet.add(talla);
+    document.getElementById("modalProductoId").value = id;
 
-                    if (!proveedoresMap.has(idProveedor)) {
-                        proveedoresMap.set(idProveedor, {
-                            idProveedor: idProveedor,
-                            nombreProveedor: proveedor,
-                            stocksPorTalla: new Map()
-                        });
-                    }
-                    proveedoresMap.get(idProveedor).stocksPorTalla.set(talla, stock);
-                });
+    document.getElementById("modalProductoNombre")
+        .textContent = btn.dataset.nombre;
 
-                const tallasOrdenadas = Array.from(tallasSet);
+    document.getElementById("modalProductoCodigo")
+        .textContent = btn.dataset.codigo;
 
-                // Encabezado de columnas: Proveedor + cada talla
-                let headHtml = '<tr><th class="col-proveedor-header"><i class="bi bi-people-fill me-2"></i>Proveedor</th>';
-                tallasOrdenadas.forEach(talla => {
-                    headHtml += `<th><i class="bi bi-tag-fill me-1 small opacity-75"></i>${talla}</th>`;
-                });
-                headHtml += '</tr>';
-                thead.innerHTML = headHtml;
+    document.getElementById("modalProductoCategoria")
+        .textContent = btn.dataset.categoria;
 
-                // Filas por proveedor y creación de inputs hidden sincronizados
-                let idx = 0;
-                proveedoresMap.forEach(imp => {
-                    const tr = document.createElement('tr');
+    document.getElementById("modalStockActualTexto")
+        .textContent = btn.dataset.total + " unidades";
 
-                    const tdNombre = document.createElement('td');
-                    tdNombre.className = 'matriz-proveedor-nombre';
-                    tdNombre.textContent = imp.nombreProveedor;
-                    tr.appendChild(tdNombre);
+    const imagen =
+        document.getElementById("modalProductoImg");
 
-                    tallasOrdenadas.forEach(talla => {
-                        const stock = imp.stocksPorTalla.has(talla) ? imp.stocksPorTalla.get(talla) : 0;
-                        const inputKey = `celda-stock-${idx}`;
-                        idx++;
+    imagen.onerror = function () {
 
-                        // Inputs hidden para enviar listas paralelas al controlador
-                        const hProv = document.createElement('input');
-                        hProv.type = 'hidden';
-                        hProv.name = 'proveedores';
-                        hProv.value = imp.idProveedor;
+        this.onerror = null;
+        this.src = "/img/logo.png";
 
-                        const hTalla = document.createElement('input');
-                        hTalla.type = 'hidden';
-                        hTalla.name = 'tallas';
-                        hTalla.value = talla;
+    };
 
-                        const hCant = document.createElement('input');
-                        hCant.type = 'hidden';
-                        hCant.name = 'cantidades';
-                        hCant.value = stock;
-                        hCant.setAttribute('data-hidden-for', inputKey);
+    imagen.src = btn.dataset.imagen;
 
-                        hiddenContainer.append(hProv, hTalla, hCant);
+    // Limpiar información anterior
+    proveedoresInventario = new Map();
 
-                        const td = document.createElement('td');
-                        const claseStock = stock > 0 ? 'celda-con-stock' : '';
-                        td.innerHTML = `
-                            <div class="matriz-stepper ${claseStock}">
-                                <button type="button" onclick="cambiarCantidadMatriz(this, -1)" aria-label="Disminuir">−</button>
-                                <input type="number" class="input-matriz-stock" data-key="${inputKey}"
-                                       value="${stock}" min="0" oninput="sincronizarCeldaMatriz(this)">
-                                <button type="button" onclick="cambiarCantidadMatriz(this, 1)" aria-label="Aumentar">+</button>
-                            </div>
-                        `;
-                        tr.appendChild(td);
-                    });
+    stockOriginal = new Map();
 
-                    tbody.appendChild(tr);
-                });
+    document.getElementById("modalInputsOcultos")
+        .replaceChildren();
 
-                if (!modalStockInstance) {
-                    modalStockInstance = new bootstrap.Modal(document.getElementById('modalActualizarStock'));
-                }
-                modalStockInstance.show();
+    // Obtener proveedores asociados
+    const datosProveedores =
+        btn.parentElement.querySelectorAll(
+            ".datos-proveedor"
+        );
+
+    datosProveedores.forEach(elemento => {
+
+        const idProveedor =
+            elemento.dataset.idProveedor;
+
+        const proveedor = {
+
+            idProveedor: idProveedor,
+
+            nombreProveedor:
+                elemento.dataset.proveedor,
+
+            tallas: new Map()
+
+        };
+
+        elemento.querySelectorAll(".datos-talla")
+            .forEach(tallaElemento => {
+
+                const talla =
+                    tallaElemento.dataset.talla;
+
+                const stock =
+                    Number(tallaElemento.dataset.stock);
+
+                proveedor.tallas.set(talla, stock);
+
+                stockOriginal.set(
+                    idProveedor + ":" + talla,
+                    stock
+                );
+
+            });
+
+        proveedoresInventario.set(
+            idProveedor,
+            proveedor
+        );
+
+    });
+
+    cargarProveedoresInventario();
+
+    renderizarMatrizStock();
+
+    mostrarMensajeTalla("");
+
+    if (!modalStockInstance) {
+
+        modalStockInstance = new bootstrap.Modal(
+            document.getElementById(
+                "modalActualizarStock"
+            )
+        );
+
+    }
+
+    modalStockInstance.show();
+}
+
+// CARGAR SELECTOR DE PROVEEDORES
+function cargarProveedoresInventario() {
+
+    const select = document.getElementById(
+        "nuevoProveedorStock"
+    );
+
+    select.replaceChildren();
+
+    select.add(
+        new Option("Seleccione un proveedor", "")
+    );
+
+    proveedoresInventario.forEach(proveedor => {
+
+        select.add(new Option(
+            proveedor.nombreProveedor,
+            proveedor.idProveedor
+        ));
+
+    });
+
+    // Seleccionar el primer proveedor disponible
+    if (proveedoresInventario.size > 0) {
+
+        select.value =
+            proveedoresInventario.keys().next().value;
+
+    }
+
+    document.getElementById("nuevoStockInicial")
+        .value = "0";
+
+    cargarTallasDisponibles();
+}
+
+
+// CARGAR TALLAS QUE EL PROVEEDOR NO TIENE
+function cargarTallasDisponibles() {
+
+    const idProveedor = document.getElementById(
+        "nuevoProveedorStock"
+    ).value;
+
+    const proveedor =
+        proveedoresInventario.get(idProveedor);
+
+    const selectTallas = document.getElementById(
+        "nuevaTallaStock"
+    );
+
+    selectTallas.replaceChildren();
+
+    selectTallas.add(
+        new Option("Seleccione", "")
+    );
+
+    if (proveedor) {
+
+        TALLAS_DISPONIBLES.forEach(talla => {
+
+            if (!proveedor.tallas.has(talla)) {
+
+                selectTallas.add(
+                    new Option(talla, talla)
+                );
+
             }
 
-            function cambiarCantidadMatriz(boton, delta) {
-                const stepper = boton.closest('.matriz-stepper');
-                const input = stepper.querySelector('.input-matriz-stock');
-                const valorActual = parseInt(input.value, 10) || 0;
-                const nuevoValor = Math.max(0, valorActual + delta);
-                input.value = nuevoValor;
+        });
+
+    }
+
+    const sinTallas =
+        !proveedor || selectTallas.options.length <= 1;
+
+    selectTallas.disabled = sinTallas;
+
+    document.getElementById("btnAgregarTalla")
+        .disabled = sinTallas;
+}
+
+// AGREGAR TALLA AL INVENTARIO
+function agregarNuevaTalla() {
+
+    mostrarMensajeTalla("");
+    const inputsValidos = Array.from(
+        document.querySelectorAll(".input-matriz-stock")
+    ).every(input => input.validity.valid);
+
+    if (!inputsValidos) {
+
+        mostrarMensajeTalla(
+            "Corrija las cantidades de stock antes de agregar una talla."
+        );
+
+        return;
+    }
+
+    const idProveedor = document.getElementById(
+        "nuevoProveedorStock"
+    ).value;
+
+    const talla = document.getElementById(
+        "nuevaTallaStock"
+    ).value;
+
+    const valorStock = document.getElementById(
+        "nuevoStockInicial"
+    ).value;
+
+    const stock = Number(valorStock);
+
+    const proveedor =
+        proveedoresInventario.get(idProveedor);
+
+    // Validar proveedor
+    if (!proveedor) {
+
+        mostrarMensajeTalla(
+            "Seleccione un proveedor."
+        );
+
+        return;
+    }
+
+    // Validar talla
+    if (!TALLAS_DISPONIBLES.includes(talla)) {
+
+        mostrarMensajeTalla(
+            "Seleccione una talla válida."
+        );
+
+        return;
+    }
+
+    // Validar cantidad
+    if (valorStock.trim() === "" ||
+        !Number.isInteger(stock) ||
+        stock < 0 ||
+        stock > STOCK_MAXIMO) {
+
+        mostrarMensajeTalla(
+            "Ingrese una cantidad entera válida."
+        );
+
+        return;
+    }
+
+    // Evitar tallas duplicadas
+    if (proveedor.tallas.has(talla)) {
+
+        mostrarMensajeTalla(
+            "El proveedor ya tiene registrada esta talla."
+        );
+
+        return;
+    }
+
+    // Agregar temporalmente a la matriz
+    proveedor.tallas.set(talla, stock);
+
+    // Actualizar interfaz
+    renderizarMatrizStock();
+
+    cargarTallasDisponibles();
+
+    document.getElementById("nuevoStockInicial")
+        .value = "0";
+
+    mostrarMensajeTalla(
+        "Talla agregada. Presiona Guardar cambios "
+        + "para registrarla en la base de datos.",
+        true
+    );
+}
+
+
+// MOSTRAR MENSAJES
+function mostrarMensajeTalla(mensaje, exito = false) {
+
+    const elemento = document.getElementById(
+        "mensajeNuevaTalla"
+    );
+
+    if (!mensaje) {
+
+        elemento.className = "small mt-2 d-none";
+
+        elemento.textContent = "";
+
+        return;
+    }
+
+    elemento.className = exito
+        ? "small mt-2 text-success"
+        : "small mt-2 text-danger";
+
+    elemento.textContent = mensaje;
+}
+
+// CONSTRUIR MATRIZ DE INVENTARIO
+function renderizarMatrizStock() {
+
+    const thead = document.getElementById(
+        "modalMatrizHead"
+    );
+
+    const tbody = document.getElementById(
+        "modalMatrizBody"
+    );
+
+    thead.replaceChildren();
+
+    tbody.replaceChildren();
+
+    // Obtener todas las tallas del producto
+    const tallasUnicas = new Set();
+
+    proveedoresInventario.forEach(proveedor => {
+
+        proveedor.tallas.forEach((stock, talla) => {
+
+            tallasUnicas.add(talla);
+
+        });
+
+    });
+
+    const ordenLetras = [
+        "XS", "S", "M", "L", "XL", "XXL"
+    ];
+
+    // Ordenar tallas alfabéticas y numéricas
+    const tallasOrdenadas =
+        Array.from(tallasUnicas).sort((a, b) => {
+
+            const indiceA = ordenLetras.indexOf(a);
+            const indiceB = ordenLetras.indexOf(b);
+
+            if (indiceA !== -1 && indiceB !== -1) {
+                return indiceA - indiceB;
+            }
+
+            if (indiceA !== -1) return -1;
+
+            if (indiceB !== -1) return 1;
+
+            return a.localeCompare(
+                b,
+                undefined,
+                { numeric: true }
+            );
+
+        });
+
+    // Crear encabezado
+    const encabezado = document.createElement("tr");
+
+    const thProveedor = document.createElement("th");
+
+    thProveedor.className = "col-proveedor-header";
+
+    thProveedor.textContent = "Proveedor";
+
+    encabezado.appendChild(thProveedor);
+
+    tallasOrdenadas.forEach(talla => {
+
+        const th = document.createElement("th");
+
+        th.textContent = talla;
+
+        encabezado.appendChild(th);
+
+    });
+
+    // Si todavía no existen tallas
+    if (tallasOrdenadas.length === 0) {
+
+        const th = document.createElement("th");
+
+        th.textContent = "Tallas";
+
+        encabezado.appendChild(th);
+
+    }
+
+    thead.appendChild(encabezado);
+
+    // Crear filas por proveedor
+    proveedoresInventario.forEach(proveedor => {
+
+        const fila = tbody.insertRow();
+
+        const celdaProveedor = fila.insertCell();
+
+        celdaProveedor.className =
+            "matriz-proveedor-nombre";
+
+        celdaProveedor.textContent =
+            proveedor.nombreProveedor;
+
+        // Proveedor sin tallas iniciales
+        if (tallasOrdenadas.length === 0) {
+
+            const celda = fila.insertCell();
+
+            celda.className = "text-muted small";
+
+            celda.textContent =
+                "Sin tallas registradas";
+
+            return;
+        }
+
+        tallasOrdenadas.forEach(talla => {
+
+            const celda = fila.insertCell();
+
+            // Talla no registrada para este proveedor
+            if (!proveedor.tallas.has(talla)) {
+
+                celda.className =
+                    "matriz-talla-no-registrada";
+
+                celda.textContent = "—";
+
+                celda.title =
+                    "Talla no registrada para este proveedor";
+
+                return;
+            }
+
+            // Talla registrada
+            const stock = proveedor.tallas.get(talla);
+
+            const stepper = document.createElement("div");
+
+            stepper.className = "matriz-stepper";
+
+            stepper.classList.toggle(
+                "celda-con-stock",
+                stock > 0
+            );
+
+            // Botón disminuir
+            const btnMenos =
+                document.createElement("button");
+
+            btnMenos.type = "button";
+
+            btnMenos.textContent = "−";
+
+            btnMenos.setAttribute(
+                "aria-label",
+                "Disminuir stock"
+            );
+
+            // Input cantidad
+            const input =
+                document.createElement("input");
+
+            input.type = "number";
+            input.min = "0";
+            input.max = String(STOCK_MAXIMO);
+            input.step = "1";
+            input.required = true;
+
+            input.className = "input-matriz-stock";
+
+            input.value = stock;
+
+            input.dataset.proveedor =
+                proveedor.idProveedor;
+
+            input.dataset.talla = talla;
+
+            input.setAttribute(
+                "aria-label",
+                proveedor.nombreProveedor + " talla " + talla
+            );
+
+            input.addEventListener("input", () => {
+
                 sincronizarCeldaMatriz(input);
+
+            });
+
+            // Botón aumentar
+            const btnMas =
+                document.createElement("button");
+
+            btnMas.type = "button";
+
+            btnMas.textContent = "+";
+
+            btnMas.setAttribute(
+                "aria-label",
+                "Aumentar stock"
+            );
+
+            // Eventos
+            btnMenos.addEventListener("click", () => {
+
+                cambiarCantidadMatriz(input, -1);
+
+            });
+
+            btnMas.addEventListener("click", () => {
+
+                cambiarCantidadMatriz(input, 1);
+
+            });
+
+            stepper.append(
+                btnMenos,
+                input,
+                btnMas
+            );
+            celda.appendChild(stepper);
+        });
+    });
+    actualizarTotalInventario();
+}
+
+// AUMENTAR O DISMINUIR STOCK
+function cambiarCantidadMatriz(input, delta) {
+
+    let valorActual = Number(input.value);
+
+    if (!Number.isInteger(valorActual)) {
+        valorActual = 0;
+    }
+
+    const nuevoValor = Math.min(
+        STOCK_MAXIMO,
+        Math.max(0, valorActual + delta)
+    );
+
+    input.value = nuevoValor;
+
+    sincronizarCeldaMatriz(input);
+}
+
+
+// SINCRONIZAR STOCK CON LA MATRIZ
+function sincronizarCeldaMatriz(input) {
+
+    const idProveedor =
+        input.dataset.proveedor;
+
+    const talla =
+        input.dataset.talla;
+
+    const proveedor =
+        proveedoresInventario.get(idProveedor);
+
+    const cantidad = Number(input.value);
+
+    if (!proveedor ||
+        input.value.trim() === "" ||
+        !Number.isInteger(cantidad) ||
+        cantidad < 0 ||
+        cantidad > STOCK_MAXIMO) {
+
+        document.getElementById("btnGuardarStock")
+            .disabled = true;
+
+        return;
+    }
+
+    proveedor.tallas.set(talla, cantidad);
+
+    input.closest(".matriz-stepper")
+        .classList.toggle(
+            "celda-con-stock",
+            cantidad > 0
+        );
+
+    actualizarTotalInventario();
+}
+
+
+// CALCULAR STOCK TOTAL
+function actualizarTotalInventario() {
+
+    let total = 0;
+
+    proveedoresInventario.forEach(proveedor => {
+
+        proveedor.tallas.forEach(stock => {
+
+            total += stock;
+
+        });
+
+    });
+
+    document.getElementById("modalNuevoStockTexto")
+        .textContent = total + " unidades";
+
+    const inputsValidos = Array.from(
+        document.querySelectorAll(".input-matriz-stock")
+    ).every(input => input.validity.valid);
+
+    document.getElementById("btnGuardarStock")
+        .disabled = !hayCambiosInventario() || !inputsValidos;
+
+}
+
+
+// COMPROBAR SI EXISTEN CAMBIOS
+function hayCambiosInventario() {
+
+    for (const proveedor of proveedoresInventario.values()) {
+
+        for (const [talla, stock] of proveedor.tallas) {
+
+            const clave =
+                proveedor.idProveedor + ":" + talla;
+
+            if (!stockOriginal.has(clave) ||
+                stockOriginal.get(clave) !== stock) {
+
+                return true;
             }
+        }
+    }
 
-            function sincronizarCeldaMatriz(input) {
-                let val = parseInt(input.value, 10);
-                if (isNaN(val) || val < 0) {
-                    val = 0;
-                    input.value = 0;
-                }
+    return false;
+}
 
-                const stepper = input.closest('.matriz-stepper');
-                stepper.classList.toggle('celda-con-stock', val > 0);
+// PREPARAR DATOS PARA EL POST
+function prepararDatosInventario() {
 
-                const key = input.getAttribute('data-key');
-                const hiddenInput = document.querySelector(`#modalInputsOcultos input[data-hidden-for="${key}"]`);
-                if (hiddenInput) {
-                    hiddenInput.value = val;
-                }
+    const contenedor = document.getElementById(
+        "modalInputsOcultos"
+    );
+
+    contenedor.replaceChildren();
+
+    proveedoresInventario.forEach(proveedor => {
+
+        proveedor.tallas.forEach((stock, talla) => {
+
+            const clave =
+                proveedor.idProveedor + ":" + talla;
+
+            // Enviar únicamente registros nuevos o modificados
+            if (stockOriginal.has(clave) &&
+                stockOriginal.get(clave) === stock) {
+                return;
             }
+            const datos = {
+                proveedores: proveedor.idProveedor,
+                tallas: talla,
+                cantidades: stock
+            };
+            Object.entries(datos).forEach(
+                ([nombre, valor]) => {
+                    const input =
+                        document.createElement("input");
+                    input.type = "hidden";
+                    input.name = nombre;
+                    input.value = valor;
+                    contenedor.appendChild(input);
+                }
+            );
+        });
+    });
+    return contenedor.children.length > 0;
+}
 
-            document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', () => {
+    // EVENTOS DEL MODAL DE INVENTARIO
+    document.getElementById("nuevoProveedorStock")
+        .addEventListener("change", () => {
+            cargarTallasDisponibles();
+            mostrarMensajeTalla("");
+        });
+
+    document.getElementById("btnAgregarTalla")
+        .addEventListener("click", () => {
+            agregarNuevaTalla();
+        });
+
+    // GUARDAR INVENTARIO EN LA BASE DE DATOS
+    const formStock = document.getElementById(
+        "formActualizarStock"
+    );
+
+    formStock.addEventListener("submit", event => {
+
+        if (!formStock.reportValidity()) {
+
+            event.preventDefault();
+
+            return;
+        }
+
+        if (!prepararDatosInventario()) {
+
+            event.preventDefault();
+
+            mostrarMensajeTalla(
+                "No existen cambios para guardar."
+            );
+
+            return;
+        }
+
+        // Evitar envíos duplicados
+        const boton = document.getElementById(
+            "btnGuardarStock"
+        );
+
+        boton.disabled = true;
+
+        boton.innerHTML = `
+            <span class="spinner-border spinner-border-sm me-2">
+            </span>
+            Guardando...
+        `;
+
+    });
                 const inputBusqueda = document.getElementById('filtroBusqueda');
                 const selectEstado = document.getElementById('filtroEstado');
                 const selectCategoria = document.getElementById('filtroCategoria');

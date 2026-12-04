@@ -46,9 +46,9 @@
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
 
-            <!-- Barra de búsqueda y filtro de estado -->
+            <!-- Barra de búsqueda -->
             <form th:action="@{/admin/proveedores}" method="get" class="row g-3 mb-4">
-                <div class="col-12 col-md-9">
+                <div class="col-12">
                     <div class="input-group proveedor-filter-box px-2 align-items-center">
                         <span class="input-group-text bg-transparent border-0 text-muted">
                             <i class="bi bi-search"></i>
@@ -60,15 +60,7 @@
                                th:value="${busqueda}">
                     </div>
                 </div>
-                <div class="col-12 col-md-3">
-                    <select name="estado"
-                            class="form-select proveedor-filter-box shadow-none"
-                            onchange="this.form.submit()">
-                        <option value="todos" th:selected="${(estado ?: 'todos') == 'todos'}">Estado: Todos</option>
-                        <option value="activo" th:selected="${estado == 'activo'}">Estado: Activo</option>
-                        <option value="inactivo" th:selected="${estado == 'inactivo'}">Estado: Inactivo</option>
-                    </select>
-                </div>
+
             </form>
 
             <!-- Tarjeta con Tabla de Proveedores -->
@@ -83,13 +75,13 @@
                                 <th>Contacto</th>
                                 <th>Teléfono</th>
                                 <th class="text-center">Productos asociados</th>
-                                <th>Estado</th>
-                                <th class="text-end">Acciones</th>
+
+                                <th class="text-center">Acciones</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr th:if="${#lists.isEmpty(proveedores)}">
-                                <td colspan="8" class="text-center text-muted py-4">
+                                <td colspan="7" class="text-center text-muted py-4">
                                     No se encontraron proveedores registrados.
                                 </td>
                             </tr>
@@ -113,34 +105,15 @@
                                             aria-label="Gestionar productos asociados">
                                         <i class="bi bi-box-seam"></i>
                                         <span class="cantidad-productos-asociados"
-                                            th:text="${prov.productosAsociados}">3</span>
+                                              th:text="${prov.productosAsociados}">3</span>
                                         <i class="bi bi-chevron-right"></i>
                                     </button>
                                 </td>
-
-                                <!-- Columna Estado: Badge + Switch -->
-                                <td>
-                                    <div class="estado-prov-control">
-                                        <span class="badge-estado-prov"
-                                              th:classappend="${prov.activo} ? 'badge-prov-activo' : 'badge-prov-inactivo'"
-                                              th:text="${prov.activo} ? 'Activo' : 'Inactivo'">
-                                            Activo
-                                        </span>
-
-                                        <label class="switch-estado-prov"
-                                               th:title="${prov.activo} ? 'Desactivar proveedor' : 'Activar proveedor'">
-                                            <input type="checkbox"
-                                                   class="toggle-estado-prov"
-                                                   th:attr="data-id=${prov.idProveedor}"
-                                                   th:checked="${prov.activo}">
-                                            <span class="slider-estado-prov"></span>
-                                        </label>
-                                    </div>
-                                </td>
+                                
 
                                 <!-- Columna Acciones -->
-                                <td class="text-end">
-                                    <div class="d-inline-flex gap-2">
+                                <td class="text-center">
+                                    <div class="d-inline-flex justify-content-center gap-2">
                                         <button type="button"
                                                 class="btn-accion-prov btn-ver-prov"
                                                 title="Ver detalle"
@@ -177,42 +150,117 @@
     </div>
 </div>
 
+
 <!-- =========================================
      MODAL: REGISTRAR PROVEEDOR
      ========================================= -->
-<div class="modal fade" id="modalRegistrarProveedor" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content modal-prov-content">
-            <div class="modal-header border-0">
-                <h5 class="modal-title fw-bold">Registrar proveedor</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-            </div>
-            <form th:action="@{/admin/proveedores/registrar}" method="post">
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Nombre del proveedor *</label>
-                        <input type="text" name="nombre" class="form-control proveedor-input" required>
+<div class="modal fade" id="modalRegistrarProveedor" tabindex="-1" aria-labelledby="tituloModalRegistrarProv" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content modal-prov-content modal-prov-form-card">
+            <div class="modal-header border-0 pb-2">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="prov-modal-icon-box">
+                        <i class="bi bi-building-add"></i>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">RUC (11 dígitos)</label>
-                        <input type="text" name="ruc" maxlength="11" pattern="\d{11}" class="form-control proveedor-input">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Persona de contacto</label>
-                        <input type="text" name="contacto" class="form-control proveedor-input">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Teléfono</label>
-                        <input type="text" name="telefono" class="form-control proveedor-input">
-                    </div>
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" name="activo" id="regActivo" checked>
-                        <label class="form-check-label small fw-semibold" for="regActivo">Proveedor activo</label>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="tituloModalRegistrarProv">Registrar proveedor</h5>
+                        <p class="text-muted small mb-0">Completa la información del nuevo proveedor.</p>
                     </div>
                 </div>
-                <div class="modal-footer border-0">
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <form th:action="@{/admin/proveedores/registrar}" method="post" enctype="multipart/form-data" id="formRegistrarProveedor">
+                <div class="modal-body pt-3">
+                    <div class="row g-4 align-items-stretch">
+                        <!-- Columna izquierda: Foto / Logo del proveedor -->
+                        <div class="col-12 col-md-5 d-flex flex-column align-items-center justify-content-between">
+                            <div class="prov-dropzone w-100 text-center" id="provDropzone">
+                                <img id="provImagenPreview"
+                                     src=""
+                                     alt="Vista previa del proveedor"
+                                     class="prov-imagen-preview d-none">
+
+                                <div id="provPlaceholder">
+                                    <div class="prov-placeholder-icon mb-2">
+                                        <i class="bi bi-image"></i>
+                                    </div>
+                                    <p class="small text-muted mb-0">Sin imagen seleccionada</p>
+                                </div>
+                            </div>
+
+                            <input type="file"
+                                   name="imagenArchivo"
+                                   id="provImagenInput"
+                                   accept="image/jpeg,image/png,image/webp"
+                                   class="d-none">
+
+                            <button type="button" class="btn prov-btn-seleccionar-img w-100 mt-3" id="btnSeleccionarImgProv">
+                                <i class="bi bi-upload me-2"></i> Seleccionar imagen
+                            </button>
+                            <small class="text-muted prov-ayuda-img mt-2 text-center">
+                                JPG, PNG o WEBP. Máximo 5 MB.
+                            </small>
+                        </div>
+
+                        <!-- Columna derecha: Información del proveedor -->
+                        <div class="col-12 col-md-7">
+                            <div class="prov-info-panel h-100">
+                                <div class="prov-info-titulo mb-3">
+                                    <i class="bi bi-truck me-2"></i>
+                                    <span>Información del proveedor</span>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="regNombreProv" class="form-label small fw-semibold">
+                                        Nombre del proveedor <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text"
+                                           id="regNombreProv"
+                                           name="nombre"
+                                           class="form-control proveedor-input"
+                                           placeholder="Ingrese el nombre"
+                                           required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="regRucProv" class="form-label small fw-semibold">RUC (11 dígitos)</label>
+                                    <input type="text"
+                                           id="regRucProv"
+                                           name="ruc"
+                                           maxlength="11"
+                                           pattern="\d{11}"
+                                           class="form-control proveedor-input"
+                                           placeholder="Ej. 20100070970">
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="regContactoProv" class="form-label small fw-semibold">Persona de contacto</label>
+                                    <input type="text"
+                                           id="regContactoProv"
+                                           name="contacto"
+                                           class="form-control proveedor-input"
+                                           placeholder="Nombre del contacto">
+                                </div>
+
+                                <div class="mb-0">
+                                    <label for="regTelefonoProv" class="form-label small fw-semibold">Teléfono</label>
+                                    <input type="text"
+                                           id="regTelefonoProv"
+                                           name="telefono"
+                                           class="form-control proveedor-input"
+                                           placeholder="Ej. 987 654 321">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-0 pt-2 gap-2">
                     <button type="button" class="btn btn-cancelar-prov" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-registrar-proveedor">Guardar</button>
+                    <button type="submit" class="btn btn-registrar-proveedor">
+                        <i class="bi bi-check-circle me-1"></i> Registrar proveedor
+                    </button>
                 </div>
             </form>
         </div>
@@ -234,8 +282,7 @@
                 <p class="mb-2"><strong>RUC:</strong> <span id="detRuc"></span></p>
                 <p class="mb-2"><strong>Contacto:</strong> <span id="detContacto"></span></p>
                 <p class="mb-2"><strong>Teléfono:</strong> <span id="detTelefono"></span></p>
-                <p class="mb-2"><strong>Productos asociados:</strong> <span id="detProductos"></span></p>
-                <p class="mb-0"><strong>Estado:</strong> <span id="detEstado"></span></p>
+                <p class="mb-0"><strong>Productos asociados:</strong> <span id="detProductos"></span></p>
             </div>
             <div class="modal-footer border-0">
                 <button type="button" class="btn btn-cancelar-prov" data-bs-dismiss="modal">Cerrar</button>
@@ -273,10 +320,7 @@
                         <label class="form-label small fw-semibold">Teléfono</label>
                         <input type="text" name="telefono" id="editTelefono" class="form-control proveedor-input">
                     </div>
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" name="activo" id="editActivo">
-                        <label class="form-check-label small fw-semibold" for="editActivo">Proveedor activo</label>
-                    </div>
+                    
                 </div>
                 <div class="modal-footer border-0">
                     <button type="button" class="btn btn-cancelar-prov" data-bs-dismiss="modal">Cancelar</button>
@@ -312,7 +356,7 @@
                             <strong id="ofertasNombreProveedor"></strong>
                             <div class="small text-muted" id="ofertasRucProveedor"></div>
                         </div>
-                        <span id="ofertasEstadoProveedor"></span>
+
                     </div>
                 </div>
                 <!-- MENSAJES -->
@@ -370,8 +414,7 @@
                             <tr>
                                 <th>Producto</th>
                                 <th>Precio</th>
-                                <th>Estado</th>
-                                 <th class="text-center">Acciones</th>
+                                <th class="text-center">Acciones</th>
                             </tr>
                         </thead>
                         <tbody id="tablaOfertasAsociadas"></tbody>

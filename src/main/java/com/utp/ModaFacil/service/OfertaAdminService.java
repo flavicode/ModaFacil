@@ -44,14 +44,12 @@ public class OfertaAdminService {
     }
 
     // LISTAR PRODUCTOS DISPONIBLES
+    // LISTAR PRODUCTOS DISPONIBLES
     public List<OfertaAdmin> listarProductosDisponibles(
             Long idProveedor) {
 
-        Proveedor proveedor = obtenerProveedor(idProveedor);
-
-        if (!proveedor.isActivo()) {
-            return List.of();
-        }
+        // Validar que el proveedor exista
+        obtenerProveedor(idProveedor);
 
         return ofertaDAO.listarProductosDisponibles(
             idProveedor
@@ -64,25 +62,19 @@ public class OfertaAdminService {
             Long idProducto,
             BigDecimal precio) {
 
-        // Validar proveedor
-        Proveedor proveedor = obtenerProveedor(idProveedor);
-
-        if (!proveedor.isActivo()) {
-            throw new IllegalStateException(
-                "No se pueden asociar productos "
-                + "a un proveedor inactivo."
-            );
-        }
+        // Validar que el proveedor exista
+        obtenerProveedor(idProveedor);
 
         // Validar producto
         if (idProducto == null || idProducto <= 0) {
+
             throw new IllegalArgumentException(
                 "Debe seleccionar un producto."
             );
         }
 
         // Validar precio
-       validarPrecio(precio);
+        validarPrecio(precio);
 
         // Registrar asociación
         try {
@@ -94,9 +86,10 @@ public class OfertaAdminService {
             );
 
             if (!asociado) {
+
                 throw new IllegalStateException(
-                    "El producto o proveedor no existe "
-                    + "o se encuentra inactivo."
+                    "El proveedor no existe o el producto "
+                    + "no existe o se encuentra inactivo."
                 );
             }
 
